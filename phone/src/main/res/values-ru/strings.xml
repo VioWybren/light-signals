@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">Запускается на часах</string>
 
     <string name="snackbar_watch_control_available">Можете управлять приложением с часов</string>
+    <string name="show_signal_page">Показать сигнал</string>
+    <string name="back_to_controls">Назад к управлению</string>
 </resources>

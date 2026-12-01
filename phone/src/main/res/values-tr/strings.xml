@@ -39,5 +39,7 @@
     <string name="circular_indicator_text">Saatte başlatılıyor</string>
 
     <string name="snackbar_watch_control_available">Uygulamayı saatinizden kontrol edebilirsiniz</string>
+    <string name="show_signal_page">Sinyali göster</string>
+    <string name="back_to_controls">Kontrollere dön</string>
 </resources>
 

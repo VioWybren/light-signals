@@ -3,16 +3,35 @@
 package nodomain.greensnowapps.lightsignals
 
 import android.Manifest
+import android.content.res.Configuration
+import android.view.WindowManager
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -20,6 +39,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.filters.SdkSuppress
+import androidx.test.core.app.takeScreenshot
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import dagger.hilt.android.testing.BindValue
@@ -325,6 +345,155 @@ class PhoneAndroidBehaviorTest {
         awaitTorchStopped()
     }
 
+    /** Exercises real window insets, icon appearance and the full-window signal page. */
+    @Test
+    fun edgeToEdgeKeepsControlsSafeAndSignalPageFullWindow() {
+        launchPhone()
+        compose.onNodeWithTag("phone_controls_viewport").assertIsDisplayed()
+        awaitSystemBarsVisible(true)
+        var safeBounds = Rect.Zero
+        var windowWidth = 0
+        var windowHeight = 0
+        val windowOrigin = IntArray(2)
+        scenario!!.onActivity { activity ->
+            val decor = activity.window.decorView
+            val windowInsets = checkNotNull(ViewCompat.getRootWindowInsets(decor))
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            windowWidth = decor.width
+            windowHeight = decor.height
+            decor.getLocationOnScreen(windowOrigin)
+            safeBounds = Rect(
+                insets.left.toFloat(), insets.top.toFloat(),
+                (windowWidth - insets.right).toFloat(), (windowHeight - insets.bottom).toFloat(),
+            )
+            if (Build.VERSION.SDK_INT >= 28) {
+                val expectedCutoutMode = if (Build.VERSION.SDK_INT >= 30) {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                } else {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+                assertEquals(expectedCutoutMode, activity.window.attributes.layoutInDisplayCutoutMode)
+            }
+            val darkIcons = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK !=
+                Configuration.UI_MODE_NIGHT_YES
+            val controller = WindowCompat.getInsetsController(activity.window, decor)
+            assertEquals("Status icon appearance does not match the system theme", darkIcons, controller.isAppearanceLightStatusBars)
+            // Controls pairs theme-based icons with its navigation contrast protection.
+            val tappable = windowInsets.getInsets(WindowInsetsCompat.Type.tappableElement())
+            val hasNavigationButtons = tappable.left > 0 || tappable.right > 0 || tappable.bottom > 0
+            val darkNavigationIcons = Build.VERSION.SDK_INT >= 26 && darkIcons
+            assertEquals("Navigation icon appearance does not match the navigation mode/theme", darkNavigationIcons, controller.isAppearanceLightNavigationBars)
+            if (Build.VERSION.SDK_INT >= 29) {
+                assertEquals("Navigation contrast protection does not match the theme/mode",
+                    !darkIcons || !hasNavigationButtons, activity.window.isNavigationBarContrastEnforced)
+            }
+        }
+        fun assertSafe(label: String, bounds: Rect) {
+            assertTrue("$label overlaps system bars/cutout: $bounds in $safeBounds",
+                bounds.left >= safeBounds.left - 2 && bounds.top >= safeBounds.top - 2 &&
+                    bounds.right <= safeBounds.right + 2 && bounds.bottom <= safeBounds.bottom + 2)
+        }
+        val controls = compose.onAllNodes(
+            hasAnyAncestor(hasTestTag("phone_controls_viewport")) and
+                SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick),
+        ).fetchSemanticsNodes()
+        assertTrue("The primary controls were not composed", controls.size >= 6)
+        controls.forEach { assertSafe("Control", it.boundsInRoot) }
+        for (tag in listOf("phone_controls_color_picker", "phone_controls_interval_picker")) {
+            assertSafe(tag, compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot)
+        }
+        val indicator = compose.onNodeWithTag("phone_controls_page_indicator")
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val colourPicker = compose.onNodeWithTag("phone_controls_color_picker").fetchSemanticsNode().boundsInRoot
+        assertTrue("Page dots overlap the colour slider", indicator.bottom <= colourPicker.top + 2)
+        fun navigationButton(label: Int) = compose.onNode(
+            hasClickAction() and (hasContentDescription(text(label)) or
+                hasAnyDescendant(hasContentDescription(text(label)))),
+        )
+        assertSafe("Show signal", navigationButton(R.string.show_signal_page).fetchSemanticsNode().boundsInRoot)
+        assertSafe("Menu", navigationButton(R.string.menu).fetchSemanticsNode().boundsInRoot)
+        compose.onNodeWithContentDescription(text(R.string.green_signal)).performClick()
+        navigationButton(R.string.show_signal_page).performClick()
+        val signal = compose.onNodeWithTag("phone_signal_viewport").assertIsDisplayed()
+        compose.onNodeWithTag("phone_signal_page_indicator").assertIsDisplayed()
+        awaitSystemBarsVisible(false)
+        scenario!!.onActivity { activity ->
+            assertEquals(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE,
+                WindowCompat.getInsetsController(activity.window, activity.window.decorView).systemBarsBehavior)
+        }
+        val bounds = signal.fetchSemanticsNode().boundsInRoot
+        assertEquals("Signal left edge", 0f, bounds.left, 2f)
+        assertEquals("Signal top edge", 0f, bounds.top, 2f)
+        assertEquals("Signal window width", windowWidth.toFloat(), bounds.width, 2f)
+        assertEquals("Signal window height", windowHeight.toFloat(), bounds.height, 2f)
+        // PixelCopy can time out after emulator rotation. Capture the Android display
+        // with AndroidX frame/drawing synchronization, then sample this window's centre.
+        compose.waitUntil(timeoutMillis = 5_000) {
+            val screenshot = takeScreenshot()
+            try {
+                val centre = screenshot.getPixel(windowOrigin[0] + windowWidth / 2, windowOrigin[1] + windowHeight / 2)
+                android.graphics.Color.green(centre) > 242 && android.graphics.Color.red(centre) < 13 &&
+                    android.graphics.Color.blue(centre) < 13
+            } finally {
+                screenshot.recycle()
+            }
+        }
+        assertSafe("Back to controls", navigationButton(R.string.back_to_controls).fetchSemanticsNode().boundsInRoot)
+        navigationButton(R.string.back_to_controls).performClick()
+        compose.onNodeWithTag("phone_controls_viewport").assertIsDisplayed()
+        awaitSystemBarsVisible(true)
+    }
+
+    /** Keeps the sound popup anchored without redistributing the adaptive action row. */
+    @Test fun soundMenuStaysAnchoredToItsControl() {
+        launchPhone()
+        val sound = compose.onNodeWithContentDescription(text(R.string.sound_selection))
+        val before = sound.fetchSemanticsNode().boundsInRoot
+        sound.performClick()
+        compose.onNodeWithText(text(R.string.no_sound)).assertIsDisplayed()
+        assertEquals("Opening the sound menu moved its control", before, sound.fetchSemanticsNode().boundsInRoot)
+        compose.onNodeWithText(text(R.string.no_sound)).performClick()
+        compose.onNodeWithText(text(R.string.no_sound)).assertDoesNotExist()
+    }
+
+    /** Exercises keyboard actions, signal-page recreation, Escape and system Back. */
+    @Test fun keyboardPageNavigationAndSystemBackPreserveTheCurrentPage() {
+        launchPhone()
+        val next = compose.onNodeWithContentDescription(text(R.string.show_signal_page))
+        assertTrue(device.pressKeyCode(android.view.KeyEvent.KEYCODE_TAB))
+        next.performSemanticsAction(SemanticsActions.RequestFocus) { assertTrue(it()) }
+        next.assertIsFocused()
+        assertTrue(device.pressKeyCode(android.view.KeyEvent.KEYCODE_ENTER))
+        val back = compose.onNodeWithContentDescription(text(R.string.back_to_controls))
+        back.assertIsDisplayed()
+
+        awaitSystemBarsVisible(false)
+        scenario!!.recreate()
+        back.assertIsDisplayed()
+        awaitSystemBarsVisible(false)
+        assertTrue(device.pressKeyCode(android.view.KeyEvent.KEYCODE_TAB))
+        back.performSemanticsAction(SemanticsActions.RequestFocus) { assertTrue(it()) }
+        back.assertIsFocused()
+        assertTrue(device.pressKeyCode(android.view.KeyEvent.KEYCODE_ESCAPE))
+        next.assertIsDisplayed()
+        awaitSystemBarsVisible(true)
+
+        next.performClick()
+        back.assertIsDisplayed()
+        back.performSemanticsAction(SemanticsActions.RequestFocus) { assertTrue(it()) }
+        back.assertIsFocused()
+        assertTrue(device.pressKeyCode(android.view.KeyEvent.KEYCODE_ENTER))
+        next.assertIsDisplayed()
+
+        next.performClick()
+        back.assertIsDisplayed()
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        next.assertIsDisplayed()
+        awaitSystemBarsVisible(true)
+    }
+
     /**
      * Verifies that recreation preserves screen selection and blink mode.
      */
@@ -460,6 +629,20 @@ class PhoneAndroidBehaviorTest {
         val pattern = Pattern.compile(".*:id/(" + ids.joinToString("|") + ")")
         return checkNotNull(device.wait(Until.findObject(By.res(pattern)), 10_000)) {
             "System permission button missing: ${ids.toList()}"
+        }
+    }
+
+    /** Checks actual window visibility after the system's show/hide animation settles. */
+    private fun awaitSystemBarsVisible(visible: Boolean) {
+        eventually("System bars did not become ${if (visible) "visible" else "hidden"}") {
+            var matches = false
+            scenario!!.onActivity { activity ->
+                val insets = ViewCompat.getRootWindowInsets(activity.window.decorView)
+                matches = insets != null &&
+                    insets.isVisible(WindowInsetsCompat.Type.statusBars()) == visible &&
+                    insets.isVisible(WindowInsetsCompat.Type.navigationBars()) == visible
+            }
+            matches
         }
     }
 }

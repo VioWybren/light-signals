@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -19,6 +20,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import nodomain.greensnowapps.lightsignals.R
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import nodomain.greensnowapps.lightsignals.core.signal.SignalColorPalette
@@ -34,7 +39,7 @@ import nodomain.greensnowapps.lightsignals.core.signal.SignalColorPalette
  *     dragging.
  * @param onValueChangeFinished Hoisted callback invoked when the user finishes adjusting the
  *     slider.
- * @param modifier Modifier applied to the custom thumb and track elements.
+ * @param modifier Modifier applied to the slider, including its touch target and semantics.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,6 +49,7 @@ fun PhoneColorPickerSlider(
     onValueChangeFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colorDescription = stringResource(R.string.custom_color_signal)
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val gradientBrush = remember(isRtl) {
         val colors = SignalColorPalette.argbStops.map { Color(it) }
@@ -51,19 +57,27 @@ fun PhoneColorPickerSlider(
     }
 
     val sliderProgress = remember(progress) { SignalColorPalette.toSliderProgress(progress) }
+    val sliderState = remember {
+        SliderState(
+            value = sliderProgress,
+            trackRange = 0f..SignalColorPalette.MAX_SLIDER_PROGRESS.toFloat(),
+        )
+    }
+    // Keep restored drafts and incoming companion updates as the source of the thumb position.
+    sliderState.value = sliderProgress
 
     Slider(
-        value = sliderProgress,
+        state = sliderState,
         onValueChange = { onProgressChanged(SignalColorPalette.fromSliderProgress(it)) },
         onValueChangeFinished = onValueChangeFinished,
-        valueRange = 0f..SignalColorPalette.MAX_SLIDER_PROGRESS.toFloat(),
-        modifier = Modifier
+        modifier = modifier
+            .semantics { contentDescription = colorDescription }
             .fillMaxWidth()
             .padding(start = 10.dp, end = 10.dp),
         colors = SliderDefaults.colors(thumbColor = Color.Red),
         thumb = {
             Box(
-                modifier = modifier
+                modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
                     .height(40.dp)
                     .width(15.dp)
@@ -77,7 +91,7 @@ fun PhoneColorPickerSlider(
         },
         track = {
             Box(
-                modifier = modifier
+                modifier = Modifier
                     .fillMaxWidth()
                     .height(15.dp)
                     .background(

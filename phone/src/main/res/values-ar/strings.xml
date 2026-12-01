@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">يتم التشغيل على الساعة</string>
 
     <string name="snackbar_watch_control_available">يمكنك التحكم في التطبيق من ساعتك</string>
+    <string name="show_signal_page">عرض الإشارة</string>
+    <string name="back_to_controls">العودة إلى عناصر التحكم</string>
 </resources>

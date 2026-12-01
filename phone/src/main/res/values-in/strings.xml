@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">Meluncurkan di jam tangan</string>
 
     <string name="snackbar_watch_control_available">Anda dapat mengontrol aplikasi dari jam tangan Anda</string>
+    <string name="show_signal_page">Tampilkan sinyal</string>
+    <string name="back_to_controls">Kembali ke kontrol</string>
 </resources>

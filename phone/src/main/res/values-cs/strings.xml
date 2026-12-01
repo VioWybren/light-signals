@@ -40,4 +40,6 @@
     <string name="circular_indicator_text">Spouští se na hodinkách</string>
 
     <string name="snackbar_watch_control_available">Aplikaci můžete ovládat z hodinek</string>
+    <string name="show_signal_page">Zobrazit signál</string>
+    <string name="back_to_controls">Zpět k ovládání</string>
 </resources>

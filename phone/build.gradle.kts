@@ -2,16 +2,21 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
 }
 
+val featureVersionSuffix = providers.gradleProperty("featureVersionSuffix").get()
+
 android {
     namespace = "nodomain.greensnowapps.lightsignals"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "nodomain.greensnowapps.lightsignals"
@@ -24,8 +29,12 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            versionNameSuffix = "-$featureVersionSuffix-debug"
+        }
         create("uitest") {
             initWith(getByName("debug"))
+            versionNameSuffix = "-$featureVersionSuffix-uitest"
             applicationIdSuffix = ".uitest"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("debug")
@@ -35,6 +44,7 @@ android {
         }
         create("releasecheck") {
             initWith(getByName("release"))
+            versionNameSuffix = "-$featureVersionSuffix-releasecheck"
             applicationIdSuffix = ".uitest"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
@@ -47,29 +57,29 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_17)
-        }
-    }
-
     buildFeatures {
         buildConfig = true
         compose = true
     }
 
     sourceSets.getByName("test") {
-        java.srcDir(rootProject.file("test-support/src/main/kotlin"))
-        resources.srcDir(rootProject.file("test-support/src/main/resources"))
+        kotlin.directories += rootProject.file("test-support/src/main/kotlin").path
+        resources.directories += rootProject.file("test-support/src/main/resources").path
     }
 
-    sourceSets.getByName("androidTest").java.srcDir(rootProject.file("instrumentation-support/src/main/kotlin"))
+    sourceSets.getByName("androidTest").kotlin.directories += rootProject.file("instrumentation-support/src/main/kotlin").path
     sourceSets.getByName("releasecheck") {
         manifest.srcFile("src/uitest/AndroidManifest.xml")
-        res.srcDir("src/uitest/res")
+        res.directories += "src/uitest/res"
     }
     testOptions.execution = "ANDROIDX_TEST_ORCHESTRATOR"
 
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
 }
 
 configurations.named("uitestImplementation") {
@@ -110,10 +120,10 @@ dependencies {
     implementation ("androidx.datastore:datastore-preferences:1.3.0")
 
 
-    implementation("androidx.compose.material3:material3:1.4.0")
-    implementation("androidx.compose.material3:material3-window-size-class:1.4.0")
-    implementation("androidx.compose.material3:material3-adaptive-navigation-suite:1.4.0")
-    implementation ("androidx.compose.material3:material3:1.4.0")
+    implementation("androidx.compose.material3:material3:1.5.0")
+    implementation("androidx.compose.material3:material3-window-size-class:1.5.0")
+    implementation("androidx.compose.material3:material3-adaptive-navigation-suite:1.5.0")
+    implementation ("androidx.compose.material3:material3:1.5.0")
 
     // Hilt
     implementation("com.google.dagger:hilt-android:2.60.1")
@@ -121,7 +131,7 @@ dependencies {
     // Hilt support for Compose
     implementation("androidx.hilt:hilt-navigation-compose:1.4.0")
 
-    val lifecycleVersion = "2.11.0"
+    val lifecycleVersion = "2.11.1"
     implementation("androidx.lifecycle:lifecycle-runtime-compose:$lifecycleVersion")
     implementation ("androidx.lifecycle:lifecycle-viewmodel-compose:$lifecycleVersion")
     implementation ("androidx.lifecycle:lifecycle-viewmodel-compose-android:$lifecycleVersion")

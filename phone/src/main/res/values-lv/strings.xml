@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">Tiek palaists pulkstenī</string>
 
     <string name="snackbar_watch_control_available">Varat vadīt lietotni no sava pulksteņa</string>
+    <string name="show_signal_page">Rādīt signālu</string>
+    <string name="back_to_controls">Atpakaļ pie vadīklām</string>
 </resources>

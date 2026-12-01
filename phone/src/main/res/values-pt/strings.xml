@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">Launching on watch</string>
 
     <string name="snackbar_watch_control_available">Você pode controlar o app pelo relógio</string>
+    <string name="show_signal_page">Mostrar sinal</string>
+    <string name="back_to_controls">Voltar aos controles</string>
 </resources>

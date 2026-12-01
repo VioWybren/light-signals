@@ -40,4 +40,6 @@
     <string name="circular_indicator_text">Εκκίνηση στο ρολόι</string>
 
     <string name="snackbar_watch_control_available">Μπορείτε να ελέγχετε την εφαρμογή από το ρολόι σας</string>
+    <string name="show_signal_page">Εμφάνιση σήματος</string>
+    <string name="back_to_controls">Επιστροφή στα χειριστήρια</string>
 </resources>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -57,12 +58,19 @@ fun WearColorPicker(
     }
 
     val sliderProgress = remember(progress) { SignalColorPalette.toSliderProgress(progress) }
+    val sliderState = remember {
+        SliderState(
+            value = sliderProgress,
+            trackRange = 0f..SignalColorPalette.MAX_SLIDER_PROGRESS.toFloat(),
+        )
+    }
+    // Keep restored drafts and incoming companion updates as the source of the thumb position.
+    sliderState.value = sliderProgress
 
     Slider(
-        value = sliderProgress,
+        state = sliderState,
         onValueChange = { onProgressChanged(SignalColorPalette.fromSliderProgress(it)) },
         onValueChangeFinished = onValueChangeFinished,
-        valueRange = 0f..SignalColorPalette.MAX_SLIDER_PROGRESS.toFloat(),
         modifier = Modifier
             .semantics { contentDescription = colorLabel }
             .fillMaxWidth()

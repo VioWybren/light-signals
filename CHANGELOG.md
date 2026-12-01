@@ -2,6 +2,21 @@
 
 Notable changes since production version 3.03 are consolidated below.
 
+## [Unreleased]
+
+- Adaptive phone controls fit changing window sizes and font settings without scrolling,
+  keeping the classic side controls, full-width portrait sliders and round colour selectors.
+- Phone arrows provide explicit Controls/Signal navigation. The signal page automatically
+  hides system bars, with transient edge-swipe reveal and restoration on Controls.
+- Improved Android three-button navigation contrast in light mode, retaining the translucent
+  street background and existing dark-mode appearance.
+- Restored the classic two-dot page indicator on Controls as well as the Signal page,
+  reserving a slim Controls row so large title text cannot cover the dots.
+- Use filled and outlined white page dots with subtle dark edging for photograph contrast,
+  retaining their positions, spacing and overall size.
+- Added shared feature checkpoint names to development builds, with a **Light Signals Dev**
+  launcher label. See [VERSIONING.md](VERSIONING.md#feature-checkpoints).
+
 ## [v5.0.0] - 2026-11-25
 
 ### Added

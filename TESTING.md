@@ -66,7 +66,7 @@ or hardware behavior.
 ### Choose the correct apps
 
 Select **uitest** for both app modules in Android Studio's **Build Variants** window. Both
-install as **Light Signals Tests**, using `nodomain.greensnowapps.lightsignals.uitest` and
+install as **Light Signals Dev**, using `nodomain.greensnowapps.lightsignals.uitest` and
 separate data from the regular app. Run the phone module on the phone and watch module on
 the watch. Keep regular Light Signals apps closed during paired checks.
 
@@ -108,7 +108,9 @@ the app's Wearable connection.
 
 | Suite | Covers | Prerequisites / limits |
 | --- | --- | --- |
-| `PhoneAndroidBehaviorTest` | Permission absence, optional notifications, real foreground service, recorded LED phases, wake locks, recreation and cleanup | Uses a recording torch and matching availability binding; suitable for emulators |
+| `PhoneAndroidBehaviorTest` | Permission absence, optional notifications, real foreground service, recorded LED phases, wake locks, recreation, keyboard/page navigation, sound-menu anchoring and cleanup | Uses a recording torch and matching availability binding; suitable for emulators |
+| `PhoneControlsAdaptiveLayoutTest` | Non-scrolling controls, original left/right button columns, equal square selectors, 48dp targets, non-overlap, live composition resizing and 2x fonts | Phone emulator; overrides only the test composition, not global display/font settings |
+| `PhoneSliderDraftStateTest` | Independent slider drafts survive saved-state restoration while new repository values still replace them | Composition restoration only; does not simulate service/process restart |
 | `PhoneTorchHardwareTest` | Actual CameraManager torch callbacks, steady/blink/SOS, screen-off operation and cleanup | Physical rear LED required; unsupported devices skip |
 | `PhoneWatchBackgroundBehaviorTest` | Real phone handoff handlers while stopped, state-read reconnect and cold initialization behind keyguard | Some cases require a matching watch app or secure keyguard; inspect skipped assumptions |
 | `WearAndroidLifecycleTest` | Foreground ownership, Home/resume, keep-screen-on, cached pages, brightness restoration and recreation | Wear device/emulator; tests restore prior media volume |
@@ -120,6 +122,123 @@ Emulator runs do not prove physical LED compatibility.
 Connected reports are under each app's `build/reports/androidTests/connected/` and
 `build/outputs/androidTest-results/connected/` directories. These suites do not claim complete
 process-death or OS service-restart coverage.
+
+### Focused adaptive phone controls checks
+
+Run the selector geometry tests and compile the phone UI/test sources without packaging or signing:
+
+```powershell
+.\gradlew.bat :phone:testDebugUnitTest --tests "*.PhoneControlsGeometryTest" :phone:compileUitestKotlin :phone:compileUitestAndroidTestKotlin
+```
+
+On an approved phone emulator, run the layout matrix and existing recreation regression:
+
+```powershell
+$env:ANDROID_SERIAL = 'emulator-5554'
+.\gradlew.bat :phone:connectedUitestAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=nodomain.greensnowapps.lightsignals.PhoneControlsAdaptiveLayoutTest,nodomain.greensnowapps.lightsignals.PhoneAndroidBehaviorTest#recreationPreservesScreenSelectionAndBlinkMode,nodomain.greensnowapps.lightsignals.PhoneAndroidBehaviorTest#soundMenuStaysAnchoredToItsControl"
+```
+
+The layout test uses 320x480, 393x700, 852x760, 800x320, 800x240, 320x308, 320x280 and 320x240 dp controls viewports at
+normal and 2x font scale. It verifies the Torch/SOS left column and Sound/Blink right column,
+matching side rows when torch is absent, classic 80x40dp phone pills inside 48dp touch targets,
+classic-width portrait sliders without moving the side controls,
+unfolded controls halfway between the window edges and colour column, separate top/bottom landscape sliders with larger circles and wider control-row spacing,
+measured selector geometry and target bounds, including
+selected SOS text after resizing and real touches near both edges of each slider and phone-toggle target. These composition overrides do not establish actual Activity
+fold/unfold, split-screen, system-inset or service continuity compliance; verify those separately
+on the app and record device state/settings before changing them.
+
+For slider draft restoration and explicit keyboard navigation, run these focused classes/methods
+with the same isolated `uitest` runner and emulator selection:
+
+- `PhoneSliderDraftStateTest`
+- `PhoneAndroidBehaviorTest#keyboardPageNavigationAndSystemBackPreserveTheCurrentPage`
+
+The navigation check uses Tab, focus, Enter, Escape, Activity recreation on the signal page and
+system Back. Each Hilt lifecycle case should run in a fresh test process/data state, as provided
+by the configured Android Test Orchestrator. Direct `am instrument` reruns must isolate those
+cases explicitly; retained Blink preferences change what a subsequent toggle does.
+
+### Focused phone edge-to-edge checks
+
+Select the isolated phone emulator and run the real-window check on API 24 (minimum),
+API 34 (legacy window setup), and API 35 or later:
+
+```powershell
+$env:ANDROID_SERIAL = 'emulator-5570'
+.\gradlew.bat :phone:connectedUitestAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=nodomain.greensnowapps.lightsignals.PhoneAndroidBehaviorTest#edgeToEdgeKeepsControlsSafeAndSignalPageFullWindow"
+```
+
+Repeat with gesture and three-button navigation, light/dark system themes and a display cutout;
+include landscape and a large font setting. Restore the emulator's original settings afterward.
+The check measures actual system-bar/cutout insets, primary controls, sliders and header actions,
+checks platform-appropriate cutout mode and icon appearance, then opens the steady green signal and verifies its full-window bounds
+and colour before returning to controls. It also checks automatic system-bar hiding on the
+signal page, transient-swipe behavior and restoration on Controls. The page dots must remain
+visible on both pages, above the Controls colour slider without overlapping it. The keyboard navigation
+case checks fullscreen again after Activity recreation and bar restoration after Escape/Back.
+These cases do not operate the torch or play audio.
+
+The phone window uses API-specific themes: legacy bar styling below Android 15, `always`
+cutout mode from API 30, and enforced edge-to-edge on API 35+. Its transparent API-35 window
+background avoids deriving an opaque navigation-bar colour from the platform theme.
+Light-mode Controls uses dark navigation icons over a 40% white translucent backing;
+dark mode retains the platform's dark contrast scrim and light icons. Status and gesture-bar
+icons follow the system theme. The navigation
+mode is identified from tappable insets, including side bars in landscape. App-owned controls consume
+safe insets; the signal background fills the window. Signal-page fullscreen is automatic,
+without a setting. Android owns edge-swipe reveal and its auto-hide timeout; returning to
+Controls restores the bars. Stable system-bar/cutout insets keep Controls and the signal
+Back action in place while bars hide or temporarily overlay the window. Light-mode Controls
+draws the backing only beneath visible tappable navigation bars, including side bars,
+replacing the platform's light contrast scrim. API 26-28 uses the equivalent legacy window
+colour. Dark mode, gesture navigation and the full-window signal colour have no added backing.
+The generic AndroidX edge-to-edge helpers
+retain deprecated Window colour setters in the optimized baseline, so this migration uses the
+versioned themes plus `WindowInsetsControllerCompat` instead. After changing this setup,
+inspect the optimized `releasecheck` DEX and compiled API-35 theme as well as running the UI
+check. Play Console must reassess a new uploaded release before its warnings can be confirmed cleared.
+
+Recorded **26 November 2026** on the Pixel 8 `LightSignals_API35` AVD: all four real-window
+cases passed (portrait/light with both navigation modes; landscape/dark with 2x fonts and a
+cutout, also with both navigation modes). The optimized APK passed direct portrait and
+large-font landscape controls/signal/back checks. Its dark three-button navigation scrim
+matched the pre-migration APK exactly. Optimized DEX inspection found zero deprecated
+status/navigation colour-setter calls and zero executable cutout-mode assignments.
+These checks used isolated debug-signed apps; Play Console reassessment and fresh
+pre-Android-15 runtime checks remain separate.
+
+Fullscreen/contrast checkpoint, **1 December 2026**, before `adaptive.1`: on
+`LightSignals_API35`, four real-window cases passed
+(light/dark three-button portrait, light three-button landscape at 2x fonts, and light
+gesture portrait). Keyboard/Enter/Escape/Back navigation and signal-page recreation passed;
+the adaptive layout check passed all 16 window/font combinations without scrolling.
+Direct emulator checks confirmed edge-swipe reveal, automatic re-hiding, bar restoration on
+Controls and fullscreen after Home/resume. Light-mode control bounds matched the baseline;
+the dark-mode navigation band matched its previous appearance. All 69 focused phone unit
+tests passed; release lint reported zero errors and the same 29 warnings. Emulator settings
+were restored. Samsung Android 16 appearance and older Android runtime checks remain manual.
+
+Feature checkpoint **`adaptive.1`**, **1 December 2026**: the phone APK and test APK built;
+the full development versions and retained production package/version/code were verified for
+both modules. The phone APK label is **Light Signals Dev**, and its menu shows
+`v5.0.0-adaptive.1-uitest`. Four real-window checks passed on `LightSignals_API35`: three-button
+portrait at 1x and 2x fonts, three-button landscape at 2x, and gesture portrait at 1x. They
+assert page-dot visibility on both pages and separation from the Controls colour slider.
+Visual inspection confirmed the 14dp Controls indicator row avoids title overlap at 2x fonts.
+Direct checks again passed edge reveal/auto-hide, Back restoration and Home/resume fullscreen.
+The final gesture attempt was rerun alone after the harness prematurely restored settings;
+it passed without a source change. Original emulator settings were restored afterward.
+Watch runtime and optimized APK checks were not repeated for this checkpoint.
+
+Feature checkpoint **`adaptive.2`**, **1 December 2026**: selected-page dots are filled white;
+other dots are outlined white with transparent centres. Both use thin dark edging for
+contrast over the photograph. Their 10dp footprints, spacing and positions are unchanged.
+The phone APK/test APK built, and development/production metadata was checked for both modules.
+Direct emulator checks passed Controls/Signal navigation, transient edge reveal/auto-hide
+and Home/resume fullscreen. The real-window case passed portrait and landscape at 2x fonts;
+described Controls bounds matched `adaptive.1`. Original emulator settings were restored.
+No JVM suites, watch runtime or optimized APK checks were repeated for this drawing change.
 
 ## Optimized release validation
 

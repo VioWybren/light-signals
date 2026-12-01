@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">Lancement sur la montre</string>
 
     <string name="snackbar_watch_control_available">Vous pouvez contrôler l’application depuis votre montre</string>
+    <string name="show_signal_page">Afficher le signal</string>
+    <string name="back_to_controls">Retour aux commandes</string>
 </resources>

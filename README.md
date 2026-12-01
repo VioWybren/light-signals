@@ -6,7 +6,9 @@ flashlight and sound.
 
 ## Release status
 
-**v5.0.0 is unreleased.** Both apps use the same display version and separate upload codes:
+**v5.0.0 is the released baseline**, as recorded in [CHANGELOG.md](CHANGELOG.md).
+Adaptive UI changes are being developed on `feature/adaptive-phone-ui`. The retained
+production configuration uses a shared display version and separate upload codes:
 
 | Module | Version name | Version code |
 | --- | --- | ---: |
@@ -14,7 +16,8 @@ flashlight and sound.
 | `watch` | `v5.0.0` | 375000 |
 
 These values come from root [gradle.properties](gradle.properties). They describe the source
-configuration, not a published Play release. See [VERSIONING.md](VERSIONING.md) and
+configuration. Development builds also include the feature checkpoint and build type,
+for example `v5.0.0-adaptive.1-uitest`. See [VERSIONING.md](VERSIONING.md) and
 [CHANGELOG.md](CHANGELOG.md).
 
 ## Features
@@ -86,13 +89,17 @@ For isolated device testing:
 ```
 
 In Android Studio, select `uitest` for both modules in **Build Variants**, select the module
-and device, then use **Run**. Both apps appear as **Light Signals Tests** and use
+and device, then use **Run**. Both apps appear as **Light Signals Dev** and use
 `nodomain.greensnowapps.lightsignals.uitest`, with separate data from the regular app.
 Use the test apps together; mixing a regular app with a test app does not form a companion pair.
 
 The `debug` and `release` variants use `nodomain.greensnowapps.lightsignals`. Use `uitest`
 when keeping an existing Play installation intact. See [TESTING.md](TESTING.md) for automated
 tests and optimized `releasecheck` builds.
+
+Use the full version shown in the phone menu or watch sound screen to identify a test build.
+The shared `featureVersionSuffix` in root `gradle.properties` numbers feature checkpoints;
+`uitest` is the daily development build and `releasecheck` is its optimized replacement.
 
 ## Permissions and lifecycle
 

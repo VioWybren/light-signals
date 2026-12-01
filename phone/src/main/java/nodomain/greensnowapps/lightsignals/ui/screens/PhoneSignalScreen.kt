@@ -2,6 +2,16 @@ package nodomain.greensnowapps.lightsignals.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme.typography
@@ -11,7 +21,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -27,8 +42,7 @@ import nodomain.greensnowapps.lightsignals.ui.viewmodels.PhoneMainViewModel
  * Collects signal state with the lifecycle; the host owns page navigation.
  *
  * @param viewModel ViewModel supplying observable signal state and handling control events.
- * @param onBack Host-provided back-navigation callback; this screen currently does not invoke
- *     it.
+ * @param onBack Host-provided callback returning to the controls page.
  */
 @Composable
 fun PhoneSignalScreen(
@@ -68,7 +82,27 @@ fun PhoneSignalScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(color = background)
+            .testTag("phone_signal_viewport")
     ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.union(WindowInsets.systemBarsIgnoringVisibility)
+                        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                )
+                .padding(8.dp),
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_arrow_forward_24),
+                    contentDescription = stringResource(R.string.back_to_controls),
+                    modifier = Modifier.rotate(180f),
+                    // Keep the action visible in both lit and dark signal phases.
+                    tint = if (background.luminance() > 0.179f) Color.Black else Color.White,
+                )
+            }
+        }
         Text(
             text = screenText,
             color = Color.Gray,

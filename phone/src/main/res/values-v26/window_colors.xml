@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light-theme dark icons remain clear while the street background stays visible. -->
+    <color name="ls_legacy_navigation_bar_scrim">#66FFFFFF</color>
+</resources>

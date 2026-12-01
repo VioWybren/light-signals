@@ -40,4 +40,6 @@
     <string name="circular_indicator_text">Startar på klockan</string>
 
     <string name="snackbar_watch_control_available">Du kan styra appen från din klocka</string>
+    <string name="show_signal_page">Visa signal</string>
+    <string name="back_to_controls">Tillbaka till kontrollerna</string>
 </resources>
