@@ -2,8 +2,9 @@
 
 ## Current release configuration
 
-The upcoming release is **v5.0.0**, still **Unreleased**. Root
-[gradle.properties](gradle.properties) defines:
+The released baseline is **v5.0.0**, as recorded in [CHANGELOG.md](CHANGELOG.md).
+Adaptive UI work continues on `feature/adaptive-phone-ui`. Root
+[gradle.properties](gradle.properties) retains the release metadata:
 
 ```properties
 appVersionName=v5.0.0
@@ -16,14 +17,48 @@ watchVersionCode=375000
 | `phone` | `appVersionName` | `phoneVersionCode` | 375001 |
 | `watch` | `appVersionName` | `watchVersionCode` | 375000 |
 
-Both modules read these properties in `defaultConfig`. The values also apply to `debug`,
-`uitest` and `releasecheck`; test variants change the application ID, not the version values.
-`core` is a library and has no Android upload code.
+Both modules read these properties in `defaultConfig`. Development builds append the feature
+checkpoint and build type to the display name; upload codes are unchanged. `release` keeps
+the base version name. `core` is a library and has no Android upload code.
+
+## Feature checkpoints
+
+Use one task branch and one numbered feature checkpoint, rather than separate project copies
+or new variants for each UI experiment. The current root property is:
+
+```properties
+featureVersionSuffix=adaptive.2
+```
+
+| Variant | Current version name | Installed app |
+| --- | --- | --- |
+| `uitest` | `v5.0.0-adaptive.2-uitest` | Light Signals Dev, `.uitest` package |
+| `releasecheck` | `v5.0.0-adaptive.2-releasecheck` | Replaces the same Dev app, optimized |
+| `debug` | `v5.0.0-adaptive.2-debug` | Regular package, as before |
+| `release` | `v5.0.0` | Production package |
+
+Use `uitest` for daily Studio runs and `releasecheck` for optimized verification. Both phone
+and watch must use the matching variant for companion checks. Their existing version labels
+and startup logs include the complete build name. The development launcher label is
+**Light Signals Dev**. `uitest` and `releasecheck` intentionally share one installation/data
+set on each device, so switching between them replaces that Dev app.
+
+Increment the property to `adaptive.3`, `adaptive.4`, etc. before handing over a new tested
+checkpoint. Keep one current handoff APK per module/variant, named with that full version.
+Record its hash, actual test results and the source checkpoint the maintainer commits.
+Older APKs and reports are historical evidence, not alternative current versions.
+Use a new feature name with checkpoint `.1` when starting a different feature branch.
+
+The prefix `v5.0.0` identifies the retained baseline while the next release is being developed;
+the complete feature name identifies this unreleased test build. Choose the next production
+version and unused upload codes during release preparation. Changing a feature checkpoint
+does not change package IDs, stored settings, signing configuration or communication.
 
 ## Name and upload codes
 
-- `versionName` is the user-facing product version. Use the same `vmajor.minor.patch` name
-  in both modules. UI labels and startup logs read generated `BuildConfig` values.
+- `versionName` is the user-facing product version. Use the same `vmajor.minor.patch` base
+  in both modules, with the shared feature suffix for development builds. UI labels and startup
+  logs read generated `BuildConfig` values.
 - `versionCode` is Android's integer update identifier. It is independent of the display name,
   target SDK and communication protocol.
 - Phone and watch are separate artifacts. Either can be built and uploaded independently;
@@ -35,9 +70,9 @@ Check every testing and production track, not only the current production releas
 allowed code is 2,100,000,000. See [Android versioning](https://developer.android.com/studio/publish/versioning)
 and [Wear OS packaging](https://developer.android.com/training/wearables/packaging).
 
-The current codes are greater than the earlier v4.0.0 candidate codes, 374001 and 374000.
-Only Play Console can confirm that 375001 and 375000 are still unused; the repository cannot
-establish the complete upload history.
+The current codes record the v5.0.0 release baseline; they are not new reserved upload codes.
+Choose unused higher codes for the next upload and check Play Console's complete track
+history. The repository cannot establish every prior upload.
 
 ## Preparing an upload
 

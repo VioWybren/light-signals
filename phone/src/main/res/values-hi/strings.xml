@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">घड़ी पर शुरू हो रहा है</string>
 
     <string name="snackbar_watch_control_available">आप अपनी घड़ी से ऐप को नियंत्रित कर सकते हैं</string>
+    <string name="show_signal_page">सिग्नल दिखाएँ</string>
+    <string name="back_to_controls">नियंत्रणों पर वापस जाएँ</string>
 </resources>

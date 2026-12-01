@@ -43,4 +43,6 @@
     <string name="circular_indicator_text">Start auf der Uhr</string>
 
     <string name="snackbar_watch_control_available">Sie können die App über Ihre Uhr steuern</string>
+    <string name="show_signal_page">Signal anzeigen</string>
+    <string name="back_to_controls">Zurück zu den Steuerelementen</string>
 </resources>

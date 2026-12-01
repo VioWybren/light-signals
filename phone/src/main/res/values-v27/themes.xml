@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Match the initial window to the light icons used for three-button navigation. -->
+    <style name="Theme.LightSignalNew.Base" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

@@ -60,69 +60,69 @@ fun PhoneSoundMenuButton(
             contentDescriptionRes = R.string.sound_selection,
             modifier = Modifier.size(iconSize)
         )
-    }
 
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = { expanded = false },
-        modifier = Modifier.width(160.dp)
-    ) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.no_sound)) },
-            modifier = Modifier.semantics { selected = active == 0 },
-            leadingIcon = {
-                Icon(
-                    imageVector = if (active == 0) ImageVector.vectorResource(R.drawable.ic_filled_radio_button_checked_24) else ImageVector.vectorResource(R.drawable.ic_filled_radio_button_unchecked_24),
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                phoneSoundViewModel.setActiveSound(0)
-                expanded = false
-            }
-        )
-        HorizontalDivider()
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.sound_1)) },
-            modifier = Modifier.semantics { selected = active == 1 },
-            leadingIcon = {
-                Icon(
-                    imageVector = if (active == 1) ImageVector.vectorResource(R.drawable.ic_filled_radio_button_checked_24) else ImageVector.vectorResource(R.drawable.ic_filled_radio_button_unchecked_24),
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                phoneSoundViewModel.setActiveSound(1)
-                expanded = false
-            }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.sound_2)) },
-            modifier = Modifier.semantics { selected = active == 2 },
-            leadingIcon = {
-                Icon(
-                    imageVector = if (active == 2) ImageVector.vectorResource(R.drawable.ic_filled_radio_button_checked_24) else ImageVector.vectorResource(R.drawable.ic_filled_radio_button_unchecked_24),
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                phoneSoundViewModel.setActiveSound(2)
-                expanded = false
-            }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.sound_3)) },
-            modifier = Modifier.semantics { selected = active == 3 },
-            leadingIcon = {
-                Icon(
-                    imageVector = if (active == 3) ImageVector.vectorResource(R.drawable.ic_filled_radio_button_checked_24) else ImageVector.vectorResource(R.drawable.ic_filled_radio_button_unchecked_24),
-                    contentDescription = null
-                )
-            },
-            onClick = {
-                phoneSoundViewModel.setActiveSound(3)
-                expanded = false
-            }
-        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.width(160.dp)
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.no_sound)) },
+                modifier = Modifier.semantics { selected = active == 0 },
+                leadingIcon = {
+                    Icon(
+                        imageVector = if (active == 0) ImageVector.vectorResource(R.drawable.ic_filled_radio_button_checked_24) else ImageVector.vectorResource(R.drawable.ic_filled_radio_button_unchecked_24),
+                        contentDescription = null
+                    )
+                },
+                onClick = {
+                    phoneSoundViewModel.setActiveSound(0)
+                    expanded = false
+                }
+            )
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.sound_1)) },
+                modifier = Modifier.semantics { selected = active == 1 },
+                leadingIcon = {
+                    Icon(
+                        imageVector = if (active == 1) ImageVector.vectorResource(R.drawable.ic_filled_radio_button_checked_24) else ImageVector.vectorResource(R.drawable.ic_filled_radio_button_unchecked_24),
+                        contentDescription = null
+                    )
+                },
+                onClick = {
+                    phoneSoundViewModel.setActiveSound(1)
+                    expanded = false
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.sound_2)) },
+                modifier = Modifier.semantics { selected = active == 2 },
+                leadingIcon = {
+                    Icon(
+                        imageVector = if (active == 2) ImageVector.vectorResource(R.drawable.ic_filled_radio_button_checked_24) else ImageVector.vectorResource(R.drawable.ic_filled_radio_button_unchecked_24),
+                        contentDescription = null
+                    )
+                },
+                onClick = {
+                    phoneSoundViewModel.setActiveSound(2)
+                    expanded = false
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.sound_3)) },
+                modifier = Modifier.semantics { selected = active == 3 },
+                leadingIcon = {
+                    Icon(
+                        imageVector = if (active == 3) ImageVector.vectorResource(R.drawable.ic_filled_radio_button_checked_24) else ImageVector.vectorResource(R.drawable.ic_filled_radio_button_unchecked_24),
+                        contentDescription = null
+                    )
+                },
+                onClick = {
+                    phoneSoundViewModel.setActiveSound(3)
+                    expanded = false
+                }
+            )
+        }
     }
 }

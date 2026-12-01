@@ -40,4 +40,6 @@
     <string name="circular_indicator_text">Iniciando en el reloj</string>
 
     <string name="snackbar_watch_control_available">Puedes controlar la aplicación desde tu reloj</string>
+    <string name="show_signal_page">Mostrar señal</string>
+    <string name="back_to_controls">Volver a los controles</string>
 </resources>

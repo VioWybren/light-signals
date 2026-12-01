@@ -59,7 +59,7 @@ jobs:
           set +o pipefail
           yes | "$sdk_manager" --licenses > /dev/null
           set -o pipefail
-          "$sdk_manager" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          "$sdk_manager" "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Run selected checks
         shell: bash

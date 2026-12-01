@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">Đang khởi chạy trên đồng hồ</string>
 
     <string name="snackbar_watch_control_available">Bạn có thể điều khiển ứng dụng từ đồng hồ</string>
+    <string name="show_signal_page">Hiển thị tín hiệu</string>
+    <string name="back_to_controls">Quay lại màn hình điều khiển</string>
 </resources>

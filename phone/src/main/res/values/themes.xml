@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="Theme.LightSignalNew.Base" parent="android:Theme.Material.Light.NoActionBar" />
 
-    <style name="Theme.LightSignalNew" parent="android:Theme.Material.Light.NoActionBar" />
-
+    <!-- Android 7-8: preserve the previous transparent status bar and dark nav scrim. -->
+    <style name="Theme.LightSignalNew" parent="Theme.LightSignalNew.Base">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/ls_legacy_navigation_bar_scrim</item>
+    </style>
 </resources>

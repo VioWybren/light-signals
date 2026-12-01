@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">正在手表上启动</string>
 
     <string name="snackbar_watch_control_available">你可以通过手表控制应用</string>
+    <string name="show_signal_page">显示信号</string>
+    <string name="back_to_controls">返回控制界面</string>
 </resources>

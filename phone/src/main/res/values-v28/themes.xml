@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Legacy-only window styling; Android 15 selects the separate v35 theme. -->
+    <style name="Theme.LightSignalNew" parent="Theme.LightSignalNew.Base">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/ls_legacy_navigation_bar_scrim</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

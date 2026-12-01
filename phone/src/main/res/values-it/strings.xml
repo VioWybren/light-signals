@@ -40,4 +40,6 @@
     <string name="circular_indicator_text">Avvio sullo smartwatch</string>
 
     <string name="snackbar_watch_control_available">Puoi controllare l’app dal tuo orologio</string>
+    <string name="show_signal_page">Mostra segnale</string>
+    <string name="back_to_controls">Torna ai controlli</string>
 </resources>

@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">Wordt gestart op het horloge</string>
 
     <string name="snackbar_watch_control_available">Je kunt de app bedienen vanaf je horloge</string>
+    <string name="show_signal_page">Signaal tonen</string>
+    <string name="back_to_controls">Terug naar de bediening</string>
 </resources>

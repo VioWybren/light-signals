@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">Uruchamianie na zegarku</string>
 
     <string name="snackbar_watch_control_available">Możesz sterować aplikacją z zegarka</string>
+    <string name="show_signal_page">Pokaż sygnał</string>
+    <string name="back_to_controls">Wróć do elementów sterujących</string>
 </resources>

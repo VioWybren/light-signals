@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 15+: edge-to-edge is enforced; use ALWAYS and no deprecated bar colours. -->
+    <style name="Theme.LightSignalNew" parent="Theme.LightSignalNew.Base">
+        <!-- Content paints the entire window. Android 15 derives the navigation-bar
+             default from this background; transparent preserves the existing OS scrim. -->
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:enforceNavigationBarContrast">true</item>
+    </style>
+</resources>

@@ -21,8 +21,9 @@ checks are manual; see [CI.md](CI.md). The first GitHub run is pending until mig
 | `hotfix/...` | Urgent production correction started from `master` |
 | `v5.0.0` and later release tags | Fixed references to the exact approved release-build commits |
 
-The current target is **v5.0.0**, still unreleased. The initial develop checkpoint is already
-complete; do not repeat the old v4.0.0 first-commit procedure.
+The released baseline is **v5.0.0**, as recorded in [CHANGELOG.md](CHANGELOG.md).
+The current adaptive work stays on `feature/adaptive-phone-ui`; the next production version
+is chosen during release preparation. The initial develop checkpoint is already complete.
 
 ```text
 task branch → develop → master → release tag → manual Play publishing
@@ -34,6 +35,13 @@ hotfix from master → master → back into develop
   content is uploaded.
 - **Merge** when the task is complete, reviewed and appropriately verified.
 - **Tag** the exact approved release-build commit. A tag or push does not publish the app.
+
+For this feature, root `featureVersionSuffix=adaptive.2` identifies the test checkpoint in
+both apps. Increase its final number before handing over another tested checkpoint. Keep
+working in this branch until the adaptive feature is reviewed and verified; another local
+APK experiment does not need another branch or project copy. Record the full build version,
+variant, APK hash and test results with each handoff. Keep Git commits, pushes and merges
+manual. See [VERSIONING.md](VERSIONING.md#feature-checkpoints).
 
 Use GitHub pull requests with **Merge commit** as the normal merge method. Keep `develop`
 and `master` open. Do not squash release merges between those long-lived branches.
@@ -154,8 +162,9 @@ separate GitHub action. Keep long-lived branches and release tags.
 ### Prepare the release
 
 1. Complete the intended work on `develop`, including any production hotfixes from `master`.
-2. Check `appVersionName=v5.0.0`, phone code `375001` and watch code `375000` against Play
-   upload history. Follow [VERSIONING.md](VERSIONING.md).
+2. Choose the approved next `appVersionName` and unused higher upload codes against Play
+   upload history. The retained `v5.0.0` baseline is not a new release candidate. Follow
+   [VERSIONING.md](VERSIONING.md).
 3. Keep the consolidated changelog entry under **Unreleased** until actual publication.
 4. Run the release checks and device/upgrade checks in [TESTING.md](TESTING.md). Record actual
    results and remaining gaps; planned or assumed checks are not passed tests.
@@ -186,20 +195,22 @@ Check the final artifacts' package, version/code, signature and release manifest
 hashes and matching R8 mapping files. Play internal testing can verify the actual delivered
 update before production rollout; `.uitest` apps cannot prove a production upgrade.
 
-After approving the release-build commit, check that the tag does not already exist, then
-create it on that commit:
+After approving the release-build commit, check that its release tag does not already exist,
+then create it on that commit. The `v5.1.0` below is an example: substitute the approved next
+version. Do not recreate or move the published `v5.0.0` tag.
 
 ```powershell
-git tag --list v5.0.0
-git ls-remote --tags origin refs/tags/v5.0.0
+git tag --list v5.1.0
+git ls-remote --tags origin refs/tags/v5.1.0
 ```
 
-Continue only if neither command finds an existing `v5.0.0` tag and HEAD is the approved build commit:
+Continue only if neither command finds an existing tag for the approved next version and
+HEAD is the approved build commit:
 
 ```powershell
-git tag -a v5.0.0 -m "Light Signals v5.0.0"
-git show --no-patch v5.0.0
-git push origin v5.0.0
+git tag -a v5.1.0 -m "Light Signals v5.1.0"
+git show --no-patch v5.1.0
+git push origin v5.1.0
 ```
 
 Upload the signed artifacts to the intended Play track, validate delivery and promote manually.

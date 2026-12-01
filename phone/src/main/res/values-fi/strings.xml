@@ -40,4 +40,6 @@
     <string name="circular_indicator_text">Käynnistetään kellossa</string>
 
     <string name="snackbar_watch_control_available">Voit ohjata sovellusta kellollasi</string>
+    <string name="show_signal_page">Näytä signaali</string>
+    <string name="back_to_controls">Takaisin ohjausnäkymään</string>
 </resources>
