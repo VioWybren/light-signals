@@ -41,8 +41,8 @@ phone; reconnecting imports the phone's current configuration. See
 | Module | Purpose | Minimum Android API | Compile / target API |
 | --- | --- | ---: | ---: |
 | `core` | Shared Kotlin/JVM signal logic and communication codecs | Not an Android app | Not applicable |
-| `phone` | Android phone application | 24 | 37 |
-| `watch` | Wear OS application | 30 | 37 |
+| `phone` | Android phone application | 24 | 37.2 / 37 |
+| `watch` | Wear OS application | 30 | 37.2 / 37 |
 
 `phone` and `watch` each depend on `core`. They produce separate apps and can be built and
 uploaded independently. `test-support` and `instrumentation-support` are shared source
@@ -52,15 +52,15 @@ The checked-in toolchain is:
 
 | Tool | Version |
 | --- | --- |
-| Gradle wrapper | 9.9.1 |
-| Android Gradle Plugin | 9.5.1 |
+| Gradle wrapper | 9.9.3 |
+| Android Gradle Plugin | 9.5.3 |
 | Kotlin | 2.4.21 |
 | Gradle daemon JDK | JetBrains JDK 21, selected by daemon JVM criteria |
 | Java / Kotlin bytecode target | 17 |
 
 Use Android Studio compatible with the configured Android Gradle Plugin and a JDK 21 build
-environment. Install Android SDK Platform 37, Build Tools 37.0.0 and Platform-Tools. The
-command-line SDK package ID used by CI is `platforms;android-37.0`.
+environment. Install Android SDK Platform 37.2, Build Tools 37.0.0 and Platform-Tools. The
+command-line SDK package ID used by CI is `platforms;android-37.2`.
 
 Companion control needs Google Play services, an available Wearable connection and matching
 phone/watch app IDs and signing certificates. Screen signals do not require flashlight hardware.

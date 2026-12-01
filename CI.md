@@ -30,8 +30,8 @@ Confirm the run's commit before treating it as verification for a release.
 
 - GitHub-hosted `ubuntu-24.04`, selected explicitly rather than the moving `ubuntu-latest` label.
 - Temurin JDK 21 for startup; checked-in criteria select the JetBrains JDK 21 Gradle daemon.
-- The Gradle wrapper, currently 9.9.1; Java/Kotlin bytecode remains target 17.
-- The runner's Android SDK, with `platforms;android-37.0`, `build-tools;37.0.0` and Platform-Tools
+- The Gradle wrapper, currently 9.9.3; Java/Kotlin bytecode remains target 17.
+- The runner's Android SDK, with `platforms;android-37.2`, `build-tools;37.0.0` and Platform-Tools
   ensured before the build. No custom SDK ZIP bootstrap is needed.
 - Gradle build cache, wrapper validation and cached Gradle/JDK downloads.
 - One Gradle worker, no task parallelism, 4 GiB Gradle heap and 1.5 GiB Kotlin daemon heap.
