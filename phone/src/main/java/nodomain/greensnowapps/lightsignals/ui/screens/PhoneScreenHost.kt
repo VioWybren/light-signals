@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -49,6 +50,16 @@ import nodomain.greensnowapps.lightsignals.ui.viewmodels.PhoneMainViewModel
 /**
  * Hosts the phone controls/signal pager and its navigation, lifecycle-aware state and snackbar
  * feedback. Reports the selected page to the Activity's system-bar owner.
+ *
+ * Waits for preference restoration, then keeps pager selection and repository state aligned.
+ * Both pages remain precomposed, but only the selected page participates in keyboard focus.
+ * This prevents Android 7 from moving back to an offscreen Controls slider after rotation;
+ * focus eligibility within the visible page is left unchanged.
+ *
+ * System Back returns Signal to Controls. Escape does the same when keyboard focus is inside
+ * this Compose tree; touch navigation alone need not establish that focus. Arrow clicks and
+ * Quick Settings requests use the same pager. Window mode follows selection rather than whether
+ * a preloaded page happens to be composed.
  *
  * @param onSignalPageChanged Receives whether the signal page is selected.
  */
@@ -126,23 +137,31 @@ fun PhoneScreenHost(onSignalPageChanged: (Boolean) -> Unit) {
             beyondViewportPageCount = 1,
             modifier = Modifier.fillMaxWidth(),
         ) { page ->
-            when (page) {
-                0 -> PhoneMainScreen(
-                    viewModel = mainVm,
-                    onNext = { scrollScope.launch { pagerState.animateScrollToPage(1) } },
-                    snackbarHostState = snackbarHostState,
-                    pageIndicator = {
-                        PhonePageIndicator(
-                            selectedPage = pagerState.currentPage,
-                            pageCount = pagerState.pageCount,
-                            modifier = Modifier.testTag("phone_controls_page_indicator"),
-                        )
-                    },
-                )
-                1 -> PhoneSignalScreen(
-                    viewModel = mainVm,
-                    onBack = { scrollScope.launch { pagerState.animateScrollToPage(0) } },
-                )
+            // Preloaded pages must not receive focus. On Android 7, restoring focus to
+            // an offscreen slider can bring Controls into view after Signal rotates.
+            Box(
+                Modifier.focusProperties {
+                    if (pagerState.currentPage != page) canFocus = false
+                },
+            ) {
+                when (page) {
+                    0 -> PhoneMainScreen(
+                        viewModel = mainVm,
+                        onNext = { scrollScope.launch { pagerState.animateScrollToPage(1) } },
+                        snackbarHostState = snackbarHostState,
+                        pageIndicator = {
+                            PhonePageIndicator(
+                                selectedPage = pagerState.currentPage,
+                                pageCount = pagerState.pageCount,
+                                modifier = Modifier.testTag("phone_controls_page_indicator"),
+                            )
+                        },
+                    )
+                    1 -> PhoneSignalScreen(
+                        viewModel = mainVm,
+                        onBack = { scrollScope.launch { pagerState.animateScrollToPage(0) } },
+                    )
+                }
             }
         }
 

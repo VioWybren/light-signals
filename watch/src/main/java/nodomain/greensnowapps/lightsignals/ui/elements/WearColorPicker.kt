@@ -33,6 +33,9 @@ import nodomain.greensnowapps.lightsignals.core.signal.SignalColorPalette
  *
  * Hoists encoded drag values and drag completion; the caller decides when to persist and
  * synchronize.
+ * Maps historical encoded colours to the current thumb position without rewriting settings.
+ * Dragging returns the current encoding with shared anchor snapping; the parent keeps its draft
+ * and decides when a remote command is sent. The gradient follows the slider's layout direction.
  *
  * @param progress Encoded shared palette position shown by the custom-colour slider.
  * @param onProgressChanged Hoisted callback receiving an encoded shared palette position while

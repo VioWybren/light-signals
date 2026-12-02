@@ -31,6 +31,10 @@ private val LightColorScheme = lightColorScheme(
 /**
  * Applies the app's Material colours and typography to the composable content slot.
  *
+ * Uses dynamic colours on Android 12 and later when enabled, otherwise the fixed light/dark
+ * fallback schemes. Explicit red/green signal colours, the photograph and orange controls keep
+ * their own styling. The Activity and qualified window resources own system-bar appearance.
+ *
  * @param darkTheme Whether to select the dark colour scheme.
  * @param dynamicColor Whether supported Android versions use the system-derived colour scheme.
  * @param content Composable content slot rendered with this theme's colours and typography.

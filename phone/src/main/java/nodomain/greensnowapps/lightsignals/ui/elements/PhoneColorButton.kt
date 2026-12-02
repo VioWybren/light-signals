@@ -33,6 +33,9 @@ import nodomain.greensnowapps.lightsignals.R
  * masking.
  *
  * Hoists colour selection through onClick; the caller owns all signal state.
+ * Selection semantics stay stable during dark Blink/SOS phases. The selected SOS label stays
+ * on one line and sizes itself within the available circle; measurement uses the parent-supplied
+ * diameter rather than giving the final selector whatever space earlier circles leave.
  *
  * @param sosOn Whether SOS mode is active.
  * @param flashOn Whether phone torch output is selected.

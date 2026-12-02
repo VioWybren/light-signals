@@ -119,6 +119,10 @@ private const val MAX_SLIDER_PROGRESS = 1000f
  *
  * Collects ViewModel state with the lifecycle, hoists next-page navigation through onNext and
  * uses snackbarHostState for connection and operation feedback.
+ * Colour dragging previews a local saveable draft and commits on release. Frequency dragging
+ * applies live Blink timing, then persists the slider selection on release. Repository updates
+ * replace stale drafts. The inset-aware header and viewport reserve space before the adaptive
+ * control layout measures its equal selectors; this screen does not scroll its controls.
  *
  * @param viewModel ViewModel supplying observable signal state and handling control events.
  * @param onNext Hoisted callback that navigates to the signal display.

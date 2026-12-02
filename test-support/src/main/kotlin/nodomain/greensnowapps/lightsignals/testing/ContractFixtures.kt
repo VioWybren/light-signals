@@ -56,6 +56,8 @@ object ContractFixtures {
      * @param name Fixture resource name relative to the contracts directory.
      * @return The expected path and typed wire values.
      * @throws IllegalStateException If a fixture declares an unsupported field type.
+     * @throws IllegalArgumentException If a declared Boolean or numeric value cannot be parsed.
+     * @throws java.io.IOException If reading the opened properties resource fails.
      */
     fun wireState(name: String): WireState {
         val properties = Properties().apply { resource(name).use { load(it) } }

@@ -31,6 +31,9 @@ import org.junit.Test
 
 /**
  * Verifies phone state restoration, control transitions and watch-command application.
+ * Uses virtual coroutine time, an in-memory preferences store and service callbacks. Fresh
+ * session-holder instances simulate restoration; these tests do not restart Android processes,
+ * deliver radio messages or switch physical LEDs.
  */
 class PhoneControlRepositoryTest {
     /**
@@ -111,7 +114,8 @@ class PhoneControlRepositoryTest {
     }
 
     /**
-     * Verifies that remote state is validated applied and persisted together.
+     * Checks normalized legacy values reach observable controls and saved preferences after queued
+     * work runs. This checks the resulting values, not a single atomic transaction for all fields.
      */
     @Test fun remoteStateIsValidatedAppliedAndPersistedTogether() = runTest {
         val f = Fixture(this)

@@ -57,6 +57,12 @@ import kotlin.time.Duration.Companion.milliseconds
  * transitions under a lock. Readiness and verified peer identity authorize background control
  * independently of Activity visibility.
  *
+ * Modern command acknowledgments confirm accepted in-memory state, not a completed preference
+ * write or physical LED phase. Relationship writes are queued independently of Activity cleanup.
+ * Listener registration failures are logged; a later host-resume can request registration again.
+ * Legacy DataItems use separate compatibility gates and do not gain the modern command codec's
+ * timestamp, sequence or session validation merely by passing the legacy decoder.
+ *
  * @param context Application context used to access platform services without retaining an
  *     Activity.
  * @property dataClient Wearable client used for legacy DataItem transport.
@@ -872,7 +878,8 @@ class PhoneSyncStateRepository @Inject constructor(
  *
  * @property nodeId Wearable node ID of the peer.
  * @property linkId Stable identifier of the remembered relationship.
- * @property resumedAt Creation timestamp of the last accepted resume, or the unset sentinel.
+ * @property resumedAt Last accepted resume creation time in epoch milliseconds, or Long.MIN_VALUE
+ *     before any resume. Persisted to reject an old resume after process recreation.
  */
 internal data class RememberedWatchLink(val nodeId: String, val linkId: UUID, val resumedAt: Long = Long.MIN_VALUE) {
     /**
@@ -943,10 +950,12 @@ internal data class RememberedWatchLink(val nodeId: String, val linkId: UUID, va
  * Tracks one watch command session and its last accepted sequence number.
  *
  * @property nodeId Wearable node ID of the peer.
- * @property requestId Identifier of the handoff or command session being checked.
+ * @property requestId Current command-session ID. It initially equals the handoff/link ID and
+ *     is replaced when that remembered relationship resumes.
  * @property acceptsEarlyControl Whether matching commands may confirm a still-pending handoff.
  * @property linkId Stable identifier of the remembered relationship.
- * @property resumedAt Creation timestamp of the last accepted resume, or the unset sentinel.
+ * @property resumedAt Last accepted resume creation time in epoch milliseconds, or Long.MIN_VALUE
+ *     before any resume for this relationship.
  */
 internal class LinkedWatchControl(
     val nodeId: String,

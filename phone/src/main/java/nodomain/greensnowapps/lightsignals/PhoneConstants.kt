@@ -76,7 +76,8 @@ const val PREFERENCE_PREF_ACTIVE_COLOR_BUTTON = "pref_active_color_button"
  */
 const val PREFERENCE_ACTIVE_SCREEN = "active_screen"
 /**
- * Stable preferences key for the saved signal-screen colour.
+ * Legacy signal-screen-colour key retained for compatibility. Current screens derive their
+ * colour from the selected button and palette rather than reading or writing this key.
  */
 const val PREFERENCE_SIGNAL_SCREEN_COLOR = "signal_screen_color"
 

@@ -13,6 +13,10 @@ internal const val CONTROL_STATE_PATH = ControlStateWire.PATH
  * Encodes a watch snapshot using stable legacy wire fields and backward-compatible colour
  * values.
  *
+ * Bounds the palette position and supplies both legacy and extended colour values when needed.
+ * Other fields are copied as supplied; the repository owns their valid selections. Encoding
+ * neither sends a DataItem nor confirms that a phone applied it.
+ *
  * @param sentAt Request creation time in epoch milliseconds.
  * @receiver Watch control snapshot to encode for the peer.
  * @return The DataMap carrying the snapshot and send timestamp.

@@ -1,14 +1,15 @@
 # Architecture
 
+Light Signals has two Android apps and one shared Kotlin library. Either app can work on its
+own. A connected watch can also control the phone.
+
 ## Module boundaries
 
-The repository has three Gradle modules, declared in [settings.gradle.kts](settings.gradle.kts):
-
-| Module | Owns | Dependencies |
+| Module | Owns | Depends on |
 | --- | --- | --- |
-| `core` | Shared palette, SOS timing, signal snapshots, connection/resume/command codecs and legacy wire names | Kotlin/JVM and coroutines core |
-| `phone` | Phone UI, preferences, companion receiver, flashlight service and platform audio/torch adapters | `core`, Android and Compose libraries |
-| `watch` | Wear UI, preferences, companion requests, local sound and window ownership | `core`, Wear/Android and Compose libraries |
+| `core` | Color palette, SOS timing, signal snapshots and communication message formats | Kotlin/JVM and coroutines |
+| `phone` | Phone UI, saved settings, companion receiver, LED service and audio/torch adapters | `core`, Android and Compose |
+| `watch` | Watch UI, saved settings, phone requests, local audio and brightness | `core`, Wear OS and Compose |
 
 ```mermaid
 flowchart LR
@@ -16,158 +17,234 @@ flowchart LR
     watch[watch: Wear OS app] --> core
 ```
 
-`core` has no Android context, Compose, Hilt, DataStore or Play services dependencies. It does
-not create coroutine scopes or own hardware. Callers supply execution, cancellation and cleanup.
-All modules target Java/Kotlin bytecode 17; build toolchains use JDK 21.
+[settings.gradle.kts](settings.gradle.kts) declares these three modules. `core` has no Android
+context, UI, DataStore, Hilt or Google Play services dependency. Its callers supply coroutine
+execution, cancellation and output cleanup.
 
-`phone` and `watch` remain separate installable apps with separate version codes. Either can
-be built and uploaded without uploading the other; Gradle includes the required shared library
-code in each app. See [VERSIONING.md](VERSIONING.md).
+The apps have separate version codes and can be built or uploaded independently. Their
+shared library is included in each app. See [Versioning](VERSIONING.md).
 
 ## Source layout
 
-- `core/src/main/kotlin/.../core/signal`: palette encodings, slider conversion and SOS engine.
-- `core/src/main/kotlin/.../core/sync`: shared snapshots, codecs, status values and wire fields.
-- `phone/src/main` and `watch/src/main`: platform components, repositories, ViewModels and UI.
-- `core/src/test`, `phone/src/test`, `watch/src/test`: local JVM tests.
-- `phone/src/androidTest` and `watch/src/androidTest`: Android integration tests.
-- `test-support`: JVM fakes and independent fixtures, included only in app test source sets.
-- `instrumentation-support`: runner and device helpers, included only in Android test source sets.
+- `core/src/main/kotlin`: palette, SOS engine, snapshots and message encoders/decoders.
+- `phone/src/main` and `watch/src/main`: platform code, repositories, ViewModels and UI.
+- Each module's `src/test`: local JVM tests.
+- Each app's `src/androidTest`: Android integration tests.
+- `test-support`: shared JVM fakes and reference fixtures, included only in app tests.
+- `instrumentation-support`: shared Android test runner and device helpers.
 
-The two support directories are source inputs, not Gradle modules or production dependencies.
+The support directories are source inputs, not Gradle modules or production dependencies.
 
-## UI and state
+## State and responsibilities
 
-Activities host Compose screens and establish lifecycle ownership. ViewModels expose flows
-for selections, readiness, timing and one-time UI events. Repositories own control state,
-preference restoration, signal jobs and companion sessions. Hilt provides application-owned
-platform dependencies; internal constructors allow tests to substitute scopes and adapters.
+- Activities host Compose UI and report lifecycle changes.
+- ViewModels expose state flows and handle screen events.
+- Repositories own selections, saved-setting restoration, signal jobs and companion sessions.
+- Platform adapters own camera, audio and other Android calls. Hilt supplies shared instances.
 
-Controls distinguish selected modes from instantaneous output. For example, Blink can remain
-selected while the current LED or screen phase is dark. Connection and sound icons describe
-confirmed control/routing state, not proof that a hardware output is currently active.
+A selected mode is separate from its current output phase. Blink can stay selected while the
+screen or LED is dark. Connection and sound icons describe control/routing state; they do not
+prove that a physical output is active.
 
-Preference reads are asynchronous. Controls wait for readiness instead of blocking startup.
-Restoration bounds invalid values and does not restart a saved torch session. Current and legacy
-color encodings are interpreted through the shared palette; visible slider coordinates are
-separate from stored positions. The watch commits remote color changes when the slider is released.
+Settings load asynchronously. Controls wait for readiness. Restoration bounds invalid values
+and never restarts a saved torch session. Stored color positions can use current or historical
+encodings; the shared palette maps both without confusing them with slider coordinates.
 
-Phone control state still uses the main ViewModel's selection enum. Its saved ordinal order,
-preference keys and DataStore filenames are compatibility boundaries during future refactoring.
+Saved selection ordinals, preference keys and DataStore filenames are compatibility contracts.
+The phone repository still uses the main ViewModel's selection enum. Preserve its order when
+refactoring.
+
+## Adaptive phone controls
+
+`PhoneMainScreen` reserves safe insets, the header and page dots. `PhoneControlsLayout` then
+reserves the sliders and side actions before measuring the three color selectors.
+
+- Torch/SOS stay on the left; Sound/Blink stay on the right.
+- All three selectors use one square size, calculated in whole pixels.
+- The pure geometry helper compares a row with a traffic-light column. It keeps the column
+  when its diameter is at least 85% of the row's diameter.
+- A remaining viewport with a shortest side of at least 600dp uses expanded proportions.
+  Its side controls sit halfway between the window edges and the color column.
+- Compact action pills are 80x40dp; expanded pills are 100x48dp. Their input slots remain
+  at least 48dp high.
+- The color slider normally stays at the top and the Blink interval slider at the bottom.
+  Classic portrait sliders span the safe width independently of the action padding.
+- If two slider rows would leave selectors smaller than 56dp, both sliders share one row.
+- Wide windows at most 480dp high allow larger selectors. Side actions spread vertically
+  when the selectors use a row.
+
+These decisions use the available window, not a device model or fixed orientation. The
+Controls page has no scrolling container. [Testing](TESTING.md#focused-adaptive-phone-controls-checks)
+records the supported window/font matrix; arbitrarily small windows are not guaranteed to fit.
+
+Color dragging previews a local saveable draft and commits on release. Blink interval changes
+affect timing during dragging and persist on release. A new repository value replaces the
+matching draft. Resizing changes geometry, not timing or companion communication.
+
+## Pages and system bars
+
+`PhoneScreenHost` aligns the pager with the repository's selected page after restoration.
+Preloaded offscreen content cannot take focus. Visible content keeps normal focus behavior,
+preventing an Android 7 slider from pulling Signal back to Controls after rotation.
+
+Page arrows and system Back provide explicit navigation. Enter/Escape handling needs focus
+inside the relevant Compose tree; touching a page alone may not establish it. White filled
+and outlined dots show the selected page without owning another copy of signal state.
+
+`PhoneMainActivity` owns system-bar visibility:
+
+- Controls keeps the bars visible.
+- Signal always hides them. An edge swipe reveals them temporarily; Android owns the hide timeout.
+- Returning to Controls restores the bars. Resume and window-focus callbacks reapply the mode.
+- Repeated reports of the same page do nothing, so they do not interrupt a transient reveal.
+
+Versioned themes set edge-to-edge and cutout behavior. Safe insets protect Controls and the
+Signal Back action while the signal background fills the window. From API 29,
+`PhoneNavigationBarProtection` draws translucent white behind visible three-button navigation
+on light-mode Controls. API 26–28 uses the equivalent theme color. Dark mode and gesture
+navigation retain their existing treatment. Inset callbacks update appearance without hiding
+the bars again or consuming navigation input.
 
 ## Lifecycle and resources
 
 | Owner | Lifetime and cleanup |
 | --- | --- |
-| Phone Activity / main ViewModel | Creates controls before the first Compose draw. ViewModel clearing detaches companion listeners and requests torch shutdown. Home or a stopped Activity alone does not clear that ViewModel. |
-| Watch Activity | Acquires one instance token with the control repository and phone-request handler in `onStart`; releases it in `onStop`. Each component ends shared work after its last owner leaves. |
-| Phone control repository | Owns restoration, screen timing and legacy state collection. Cleanup cancels those jobs; independently queued preference writes can finish. |
-| Watch control repository | Foreground ownership bounds screen timing, command delivery and reachability monitoring. A separate writer commits queued preferences in order. |
-| Flashlight service | Owns foreground notification, LED timing and LED-associated sound. Shutdown cancels the active signal and attempts to turn the LED off. |
-| Torch driver / session controller | Serializes camera-service writes. Ownership tokens prevent obsolete cleanup from switching off a newer session. |
-| Sound players / signal screens | Sound wrappers track sample and stream handles separately. Screens restore brightness when they release window ownership. |
+| Phone Activity / main ViewModel | Initializes controls before the first Compose draw. Configuration changes retain the ViewModel. Clearing it detaches companion listeners and requests torch shutdown; Home/stop alone does not. |
+| Phone repository | Owns restoration, screen timing and legacy-state collection. Cleanup cancels those jobs; queued preference writes have a separate lifetime. |
+| Watch Activity | Acquires instance tokens in `onStart` and releases them in `onStop`. Shared foreground work ends after the last owner leaves. |
+| Watch repository | Foreground ownership bounds screen timing, command delivery and connection monitoring. A separate writer saves preferences in order. |
+| Flashlight service | Owns the foreground notification, LED timing and LED sounds. Shutdown cancels the signal and attempts to turn the LED off. |
+| Torch driver / session controller | Serializes camera-service writes. Owner tokens stop old cleanup from switching off a newer session. |
+| Sound players | Track sample IDs, pending requests and playback stream IDs separately. Stop clears pending playback. |
+| Watch Signal screen | Only the selected, started page changes brightness. Stop or disposal restores the previous value. |
 
-Blinking and SOS hold a partial CPU wake lock through their final torch-off cleanup attempt.
-Cleanup runs without coroutine cancellation, and lock release is attempted even if the off-write
-fails. Steady LED output does not hold this timed-signal lock. The Activity's keep-screen-on flag
-is separate and does not keep the CPU awake after the display is turned off.
+Blink/SOS holds a partial CPU wake lock through the final torch-off attempt. Cleanup ignores
+coroutine cancellation long enough to attempt output-off and lock release. Steady LED output
+does not hold this timing lock. The Activity's keep-screen-on flag is a separate resource.
 
-The service can maintain a requested phone LED signal while the Activity is in the background.
-Finishing the Activity and clearing its ViewModel requests shutdown. Watch foreground cleanup
-stops local screen/sound work and pauses the remembered phone relationship. These lifecycle
-contracts do not promise recovery after Android force-stop or every manufacturer restriction.
+The phone LED service can continue while the Activity is stopped. It is not sticky: after
+destruction it needs a new start request. Watch foreground cleanup stops local screen/sound
+work and pauses the remembered phone relationship. These rules do not guarantee recovery
+after Android force-stop or every manufacturer's background restriction.
 
 ## Threading
 
-- Android lifecycle callbacks, UI events and repository state changes run on Main.
-- ViewModel work uses `viewModelScope`; watch foreground work uses an explicitly owned session scope.
-- The phone transport also guards registration and session transitions with a listener lock.
-- Wearable tasks suspend while awaiting results; transport completion is not a reason to move UI
-  mutations to IO. Watch transport calls run in their caller's coroutine.
-- Torch hardware writes run on IO under a mutex. The phone torch-availability query also uses IO
-  from its ViewModel.
-- DataStore owns its storage dispatching. Preference writers have a lifetime separate from
-  cancellable signal sessions; the watch writer uses IO.
-- SoundPool methods and asynchronous load callbacks share a lock. Stopping clears pending play
-  requests so a late callback cannot restart a stopped sound.
+- UI events, lifecycle callbacks and control-state changes run on Main.
+- ViewModels use `viewModelScope`; watch foreground work uses a session-owned scope.
+- Phone transport also locks listener registration and session transitions.
+- Torch writes use IO under a mutex. The phone's flash-availability query also runs on IO.
+- DataStore handles its storage work. Preference writers outlive signal jobs; the watch writer uses IO.
+- SoundPool methods and load callbacks share a lock.
+- Horologist's application scope uses `SupervisorJob` and `Dispatchers.Default`, separately
+  from Main-owned control sessions and storage writers.
+
+Wearable operations suspend while awaiting results. UI state changes remain on Main.
+
+## Failure handling
+
+| Failure | Result |
+| --- | --- |
+| Preference read IO error | Report the error and use empty preferences for defaults. Cancellation and non-IO errors propagate. |
+| Corrupt DataStore file | Replace the whole file with empty preferences, including remembered-link records. |
+| Preference write IO error | Report it without undoing the accepted in-memory selection. Acceptance does not prove disk persistence. |
+| Flash discovery or LED write | Discovery is only an availability hint. The driver separately requires a rear flash. Failed service startup or LED enable clears torch selection; final off-writes are best effort. |
+| Notification refresh | Log a refresh failure without undoing a running LED signal. |
+| Sound sample load | Drop pending playback without automatic reload; the watch also logs the failure. Stop prevents a late callback from restarting playback. |
+| Companion command | Decode layout/values, then separately check sender, session, sequence and freshness. Acceptance does not prove disk, audio or LED success. |
+| Watch command delivery | Local edits apply before acknowledgement. Failure or expiry pauses delivery without rolling them back. Queue overflow ends active delivery or abandons the pending handoff. |
+
+Cancellation, foreground stop, transport loss, explicit disconnect and process recreation are
+different events. They do not all erase the remembered relationship or queued storage writes.
+Member KDoc describes the detailed cleanup and callback contracts.
 
 ## Phone and watch communication
 
-Google Play services carries discovery, companion launch, RPC requests and legacy DataItems.
-The apps verify modern control requests against the sender, advertised capability, current
-registration, restored readiness and session state. A capability or cached node ID alone is not
-authorization to apply a command.
+Google Play services provides discovery, companion launch, request/reply messages and legacy
+DataItems. A discovered capability or cached node ID alone does not authorize a command.
 
 ### Connection and state transfer
 
 | Event | State direction / result |
 | --- | --- |
-| Phone starts synchronization | Launch the watch, confirm a handoff and import the complete phone configuration on the watch. |
-| Watch connects to a new phone | Confirm a handoff and send the watch configuration to the phone. |
-| Watch reconnects to the last phone | Read current phone settings through `handoff_state`; do not apply standalone watch settings. |
-| Remembered link resumes | Negotiate a replacement command session and import the phone state before activating control. |
-| User acts on the linked watch | Send the complete watch configuration captured for that action. Apply its mode, output, color, frequency, sound and screen selection together. |
-| User acts locally on the phone | Apply locally. Do not continuously mirror edits to the watch; a later watch action can replace them. |
-| User explicitly disconnects | Revoke the live relationship and disable automatic resume. The disconnect request does not itself turn off the phone signal. |
+| Phone starts synchronization | Launch the watch, confirm the handoff and import the phone configuration on the watch. |
+| Watch connects to a new phone | Confirm the handoff and send the watch configuration to the phone. |
+| Watch reconnects to its last phone | Read current phone settings through `handoff_state`. |
+| Remembered link resumes | Agree on a new command session and import the returned phone state before control resumes. |
+| User acts on the linked watch | Send the complete configuration captured for that action: mode, output, color, interval, sound and page. |
+| User acts on the phone | Apply locally. A later watch action can replace those settings. |
+| User explicitly disconnects | Revoke the relationship and disable automatic resume. The request itself does not turn off the phone signal. |
 
-This is a watch-control model with state transfer at handoff and reconnect, not continuous
-two-way synchronization. Connection/status checks carry no signal configuration and do not
-overwrite local edits. The watch sends user actions in order; edits made during a pending
-handoff are replayed against the imported baseline in tap order.
+The apps transfer state at handoff/reconnect; they do not continuously mirror every edit in
+both directions. Connection/status checks carry no signal settings. Watch actions are sent
+in order, including edits made while a handoff is pending.
 
-The phone validates the sender, session ID, increasing sequence, timestamp and action/snapshot
-consistency before applying modern commands. Decoding checks layout and value bounds; freshness
-and authorization remain separate receiver checks.
+The phone checks modern commands against sender, capability, registration, readiness, session,
+increasing sequence, timestamp and action/snapshot consistency. Decoding and authorization
+are separate steps. A ready phone can accept a verified handoff while its Activity is stopped
+or locked; the app does not dismiss the keyguard.
 
 ### Interruptions and recovery
 
-- Stopping the watch's final foreground owner pauses control but retains the remembered link.
-  Reopening starts monitoring and can resume that relationship.
-- Phone ViewModel cleanup pauses the remembered relationship. When phone controls become
-  available again, availability messages and watch monitoring can resume it.
-- Physical connection loss pauses delivery and clears the connection indicator after detection.
-  Resume attempts use bounded retry delays while the watch session remains active.
-- Explicit disconnect is different: reopening or restoring radio connectivity must not reconnect
-  automatically. The watch retains only a last-phone routing hint for the next explicit attempt.
-- A locked or stopped phone Activity can accept a verified handoff once controls are ready.
-  Activity creation initializes them before the first draw; the app does not dismiss keyguard.
+- Watch foreground stop and temporary connection loss pause delivery but retain the link.
+- Phone ViewModel cleanup pauses the link. Availability notices and watch monitoring can resume
+  it when phone controls are ready again.
+- Remembered-link monitoring retries with bounded delays. A retry pauses control; a rejection
+  disarms the relationship.
+- Explicit disconnect disables automatic resume. The last-phone routing hint is not permission
+  to reconnect automatically.
+- Paused control keeps watch sound suppressed unless the user explicitly chooses local sound.
+  Reconnection imports phone settings and routes linked sound back to the phone.
 
-Reconnection is asynchronous. The icon indicates a confirmed session, not merely an installed
-companion or paired radio. A pause retains local sound suppression; an explicit offline sound
-choice can enable watch playback. A successful reconnect imports phone settings and routes
-linked sound back to the phone.
+The watch backs up its standalone profile in memory before importing phone settings. Linked
+edits use separate saved records. Explicit disconnect restores the standalone profile; after
+process death, standalone preferences load before the remembered link is negotiated again.
 
 ### Protocol compatibility
 
-- Shared `ControlStateWire` retains the legacy `/control_state` field names and types. Phone
-  decoding supplies bounded defaults; watch encoding provides backward-compatible color values.
-- Modern phone RPC paths remain under `/light_signals/phone/v3/`. App version `v5.0.0` does not
-  rename that protocol.
-- The original 37-byte command layout remains supported. New state-bearing actions use the
-  `control_state` endpoint with an attached correlated snapshot.
-- Empty replies from an unsupported new action endpoint permit the old per-control path.
-  Rejection or timeout does not trigger that fallback. A malformed state-read reconnect reply
-  does not justify overwriting phone settings with the watch profile.
-- Before importing a phone profile, the watch keeps an in-memory standalone backup. While that
-  backup exists, linked edits do not overwrite standalone preferences. Linked settings and
-  relationship identity are saved separately; explicit disconnect restores standalone controls.
+- `ControlStateWire` retains legacy `/control_state` field names and types. Legacy listener/link
+  gates do not add modern session, sequence or timestamp validation.
+- Modern phone request paths remain under `/light_signals/phone/v3/`. The app version does
+  not rename the protocol.
+- The original 37-byte command remains supported. New `control_state` requests attach a
+  correlated full snapshot.
+- An empty reply from an unsupported action endpoint permits the older per-control path.
+  Rejection or timeout does not. A malformed state-read reply is not permission to overwrite
+  the phone with the watch profile.
 
-Wire compatibility tests do not replace mixed-version paired-device testing. See
-[TESTING.md](TESTING.md#remaining-coverage).
+Wire tests do not replace mixed-version paired-device checks. See [Testing](TESTING.md#remaining-coverage).
 
 ## Entry points, permissions and builds
 
-The phone Quick Settings tile opens the controls page; it does not toggle the LED directly.
-The Activity consumes its navigation extra once and waits until the pager can handle it.
-Android 13+ can show the system add-tile flow; older versions show manual guidance.
+The Quick Settings tile opens Controls; it does not toggle the LED. The Activity consumes its
+navigation request once the pager is ready. Android 13+ offers the system add-tile flow;
+older versions show manual guidance.
 
-Torch control uses the camera service without declaring camera permission. Notification access
-is optional and requested separately on Android 13+. A grant refreshes the active foreground
-notification; denial leaves LED selection unchanged. The service uses `specialUse` on Android 14+.
+Torch control uses the camera service without camera permission. Notification permission is
+optional on Android 13+. A grant refreshes the active notification; denial leaves LED selection
+unchanged. The foreground service uses `specialUse` on Android 14+.
 
-`release` and `releasecheck` enable R8 code/resource optimization. Each module's
-`src/main/keepRules/horologist-protobuf.keep` preserves fields accessed reflectively during
-companion RPCs. `releasecheck` uses the isolated test app ID and debug signing; it does not prove
-production signing or a Play-installed upgrade.
+All four app build types share `src/main` Kotlin. `release` and `releasecheck` use R8 code/resource
+optimization. Each app's `src/main/keepRules/horologist-protobuf.keep` preserves fields used
+reflectively by companion requests. Private-handler instrumentation targets unoptimized
+`uitest`; paired optimized checks remain separate.
 
-See [TESTING.md](TESTING.md) for validation, [CI.md](CI.md) for GitHub verification and migration status, and [VERSIONING.md](VERSIONING.md) for independent uploads.
+Both apps use AGP's built-in Kotlin support and the Compose compiler plugin; `core` uses
+Kotlin JVM. They compile against API 37.2 and target API 37. Build, package and signing
+differences are in [Development](DEVELOPMENT.md#build-variants).
+
+## Documentation maintenance
+
+KDoc covers named declarations, private helpers, constants, enum entries and constructor
+properties in production and tests. Class `@property` tags can document constructor fields;
+accessors can share the property's contract. Local variables and generated members do not
+need repeated descriptions.
+
+- Explain responsibility, state changes, units, bounds, defaults and null meanings.
+- Identify the owner, thread/scope, lifecycle and cleanup behavior.
+- Describe suspension, callbacks, failures and cancellation where callers need them.
+- Distinguish accepted state from storage, transport and physical output success.
+- Keep test descriptions aligned with assertions, prerequisites, fakes and coverage limits.
+
+For text-only changes, review the diff and links. If Kotlin comments change, parsing and a
+comparison that excludes comments/whitespace can confirm that code is unchanged. Keep runtime
+results tied to their tested checkpoint and artifact. See [Testing](TESTING.md) and [CI](CI.md).

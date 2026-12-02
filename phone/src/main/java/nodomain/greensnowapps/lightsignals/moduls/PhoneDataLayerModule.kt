@@ -30,9 +30,12 @@ annotation class ApplicationScope
 object DataLayerModule {
 
     /**
-     * Provides the application-lifetime SupervisorJob + IO coroutine scope through Hilt.
+     * Provides the application-lifetime SupervisorJob + Default coroutine scope through Hilt.
      *
-     * @return The application-lifetime SupervisorJob + IO coroutine scope.
+     * Horologist discovery uses this shared scope. Activity stop does not cancel it; UI and
+     * control repositories use their own Main scopes for state changes.
+     *
+     * @return The application-lifetime SupervisorJob + Default coroutine scope.
      */
     @ApplicationScope
     @Provides

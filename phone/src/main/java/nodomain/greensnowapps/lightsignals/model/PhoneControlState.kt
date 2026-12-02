@@ -32,6 +32,8 @@ data class PhoneControlState(
 ) {
     /**
      * Bounds persisted or received control values before applying them to the phone UI.
+     * Leaves mode flags intact; the receiving repository gives SOS precedence over Blink and
+     * decides whether an LED request is allowed to start a service.
      *
      * @return A copy with valid timing, colour, sound, pager and selection values.
      */
@@ -50,6 +52,8 @@ data class PhoneControlState(
         /**
          * Suspends until one preferences snapshot is available, then decodes safe phone
          * controls.
+         * Read IO failures recover with defaults through [safePreferences]; cancellation and
+         * other failures propagate. Reading alone never starts a service or applies a signal.
          *
          * @param dataStore Preferences store used to read and persist settings.
          * @return The restored control state with torch output disabled.

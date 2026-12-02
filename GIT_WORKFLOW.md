@@ -4,12 +4,13 @@ The phone, watch and shared core use one repository. Run commands from its root 
 one line at a time. Android Studio's branch, commit, push and test actions are equally suitable.
 If a command fails, inspect the result before continuing.
 
-Follow [MIGRATION_TO_GITHUB.md](MIGRATION_TO_GITHUB.md) once to copy the repository and
-make `origin` point to GitHub. The daily commands below assume that remote change is complete.
-Until then, `origin` still means Bitbucket; do not confuse the two destinations.
+GitHub migration is complete; the daily workflow uses GitHub as `origin` and retains Bitbucket
+as a backup. [MIGRATION_TO_GITHUB.md](MIGRATION_TO_GITHUB.md) is the historical procedure,
+not an instruction to change the current remotes again.
 
 Quick JVM/lint checks run on GitHub pull requests. Full APK/test builds and optimized release
-checks are manual; see [CI.md](CI.md). The first GitHub run is pending until migration setup.
+checks are manual; see [CI.md](CI.md). The maintainer confirmed green `full` and `release`
+runs for `35e7dda`. New fix commits still need their own applicable checks.
 
 ## Branches and checkpoints
 
@@ -22,8 +23,9 @@ checks are manual; see [CI.md](CI.md). The first GitHub run is pending until mig
 | `v5.0.0` and later release tags | Fixed references to the exact approved release-build commits |
 
 The released baseline is **v5.0.0**, as recorded in [CHANGELOG.md](CHANGELOG.md).
-The current adaptive work stays on `feature/adaptive-phone-ui`; the next production version
-is chosen during release preparation. The initial develop checkpoint is already complete.
+The adaptive checkpoint is integrated into `develop` at `35e7dda`. The Android 7 rotation fix
+and documentation follow-up stay on `fix/android_7_and_docs`; the next production version
+is chosen during release preparation.
 
 ```text
 task branch → develop → master → release tag → manual Play publishing
@@ -36,9 +38,10 @@ hotfix from master → master → back into develop
 - **Merge** when the task is complete, reviewed and appropriately verified.
 - **Tag** the exact approved release-build commit. A tag or push does not publish the app.
 
-For this feature, root `featureVersionSuffix=adaptive.2` identifies the test checkpoint in
-both apps. Increase its final number before handing over another tested checkpoint. Keep
-working in this branch until the adaptive feature is reviewed and verified; another local
+For this feature, root `featureVersionSuffix=adaptive.3` identifies the test checkpoint in
+both apps. Increase its final number before handing over a changed application checkpoint;
+documentation-only edits can retain it after code-equivalence review. Keep working in the
+current fix branch until its changes are reviewed and verified; another local
 APK experiment does not need another branch or project copy. Record the full build version,
 variant, APK hash and test results with each handoff. Keep Git commits, pushes and merges
 manual. See [VERSIONING.md](VERSIONING.md#feature-checkpoints).
@@ -80,21 +83,27 @@ a matching phone/watch check. A Markdown-only edit needs a diff/link review, not
 
 ## 3. Review, stage and commit
 
-For this documentation task:
+For a documentation-only task, review both the guides and inline Kotlin comments:
 
 ```powershell
 git status --short
 git diff --stat
 git diff
-git add -- README.md CHANGELOG.md ARCHITECTURE.md TESTING.md VERSIONING.md CI.md GIT_WORKFLOW.md
+git add -- README.md CHANGELOG.md ARCHITECTURE.md DEVELOPMENT.md TESTING.md VERSIONING.md CI.md GIT_WORKFLOW.md
+git add -- MIGRATION_TO_GITHUB.md PERMISSION_EXPERIMENT.md
+git add -- core/src phone/src watch/src test-support/src instrumentation-support/src
 git diff --cached --stat
 git diff --cached --check
 git diff --cached
-git commit -m "docs: refresh v5.0.0 guides and release status"
+git commit -m "docs: finalize application and adaptive UI documentation"
 git show --stat --oneline HEAD
 ```
 
-Stage the actual paths for other tasks. `git diff` shows unstaged tracked edits;
+The source-directory staging line includes every pending edit under those paths, including
+behavior or test changes already on a fix branch. Use Android Studio's file/hunk selection or
+explicit file paths if they belong in separate commits, and describe the complete selected
+change in the message. Stage only the paths that actually belong to the current task.
+`git diff` shows unstaged tracked edits;
 `git diff --cached` shows the exact next commit, including staged new files. Press `q` to exit
 Git's pager. Review untracked files listed by status before adding them.
 

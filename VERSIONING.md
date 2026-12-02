@@ -3,7 +3,8 @@
 ## Current release configuration
 
 The released baseline is **v5.0.0**, as recorded in [CHANGELOG.md](CHANGELOG.md).
-Adaptive UI work continues on `feature/adaptive-phone-ui`. Root
+The adaptive checkpoint is integrated into `develop`; its current rotation/documentation
+follow-up is on `fix/android_7_and_docs`. Root
 [gradle.properties](gradle.properties) retains the release metadata:
 
 ```properties
@@ -27,14 +28,14 @@ Use one task branch and one numbered feature checkpoint, rather than separate pr
 or new variants for each UI experiment. The current root property is:
 
 ```properties
-featureVersionSuffix=adaptive.2
+featureVersionSuffix=adaptive.3
 ```
 
 | Variant | Current version name | Installed app |
 | --- | --- | --- |
-| `uitest` | `v5.0.0-adaptive.2-uitest` | Light Signals Dev, `.uitest` package |
-| `releasecheck` | `v5.0.0-adaptive.2-releasecheck` | Replaces the same Dev app, optimized |
-| `debug` | `v5.0.0-adaptive.2-debug` | Regular package, as before |
+| `uitest` | `v5.0.0-adaptive.3-uitest` | Light Signals Dev, `.uitest` package |
+| `releasecheck` | `v5.0.0-adaptive.3-releasecheck` | Replaces the same Dev app, optimized |
+| `debug` | `v5.0.0-adaptive.3-debug` | Regular package, as before |
 | `release` | `v5.0.0` | Production package |
 
 Use `uitest` for daily Studio runs and `releasecheck` for optimized verification. Both phone
@@ -43,11 +44,14 @@ and startup logs include the complete build name. The development launcher label
 **Light Signals Dev**. `uitest` and `releasecheck` intentionally share one installation/data
 set on each device, so switching between them replaces that Dev app.
 
-Increment the property to `adaptive.3`, `adaptive.4`, etc. before handing over a new tested
+Increment the property to `adaptive.4`, `adaptive.5`, etc. before handing over a new tested
 checkpoint. Keep one current handoff APK per module/variant, named with that full version.
 Record its hash, actual test results and the source checkpoint the maintainer commits.
 Older APKs and reports are historical evidence, not alternative current versions.
 Use a new feature name with checkpoint `.1` when starting a different feature branch.
+Documentation-only edits can retain the checkpoint when review confirms that executable code,
+resources and configuration are unchanged. Keep the tested APK hash and original runtime
+results, and record that text-only review separately rather than claiming a new device run.
 
 The prefix `v5.0.0` identifies the retained baseline while the next release is being developed;
 the complete feature name identifies this unreleased test build. Choose the next production

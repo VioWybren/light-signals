@@ -29,6 +29,9 @@ import nodomain.greensnowapps.lightsignals.model.statesToSynchronize
  * Exposes StateFlows for modes, selected colours, sound, readiness and phone connectivity,
  * plus companion messages. Main-thread events update the repository; viewModelScope owns
  * derived UI flows, discovery retries and legacy synchronization.
+ * Foreground acquisition and release belong to the Activity and repository, not this ViewModel's
+ * construction or clearing. Legacy publication is enabled only by explicit legacy-link selection;
+ * modern ordered commands are sent by the repository when user actions change its state.
  *
  * @param wearDataLayerAppHelper Horologist helper for watch-to-phone discovery and companion
  *     operations.
@@ -47,6 +50,9 @@ class WearMainViewModel @Inject constructor(
 ) : ViewModel() {
     /**
      * Identifies the selected red, custom-colour, green or phone-torch control.
+     *
+     * Its ordinal order matches persisted selection and the phone protocol: red 0, custom 1,
+     * green 2 and torch 3. Keep this order compatible with installed companions.
      */
     enum class Active {
         /**
@@ -154,6 +160,9 @@ class WearMainViewModel @Inject constructor(
 
     /**
      * Read-only discovery state indicating a reachable phone with the companion installed.
+     *
+     * Discovery failures publish false and retry with delays from one to ten seconds.
+     * Discovery alone does not authorize commands or select the confirmed-connection icon.
      */
     val isPhoneAppAvailable: StateFlow<Boolean> =
         wearDataLayerAppHelper.connectedAndInstalledNodes
