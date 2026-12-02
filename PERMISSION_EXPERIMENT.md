@@ -1,5 +1,11 @@
 # Permission-free torch compatibility experiment
 
+This is a historical experiment and device-evidence record. Permission-free torch control is
+part of the released v5.0.0 baseline. Preserve the candidate versions and results below rather
+than treating them as a fresh test of the current adaptive branch. See [TESTING.md](TESTING.md)
+for current checks and coverage. The later Android 7 tablet UI retest does not establish physical
+Android 7 LED compatibility.
+
 This branch investigates operating the phone LED without camera permission. It is separate from
 the tested v4.0.0 checkpoint at Git tag `baseline/v4.0.0-camera` (commit `7b6f2fc`).
 The shared version name and phone/watch version codes remain unchanged during the experiment.

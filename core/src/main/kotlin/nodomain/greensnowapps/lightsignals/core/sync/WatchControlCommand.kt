@@ -10,35 +10,35 @@ import java.util.UUID
  */
 enum class WatchControl(internal val wireId: Byte) {
     /**
-     * Changes the phone LED selection.
+     * Changes phone LED selection: value 1 enables it and 0 selects screen output.
      */
     TORCH(1),
     /**
-     * Changes Blink selection and its screen/torch output.
+     * Changes Blink selection and output using a [WatchModeChange] wire value.
      */
     BLINK(2),
     /**
-     * Changes SOS selection and its screen/torch output.
+     * Changes SOS selection and output using a [WatchModeChange] wire value.
      */
     SOS(3),
     /**
-     * Changes the blink half-period.
+     * Changes the Blink half-period; the value is milliseconds in 100..1000.
      */
     FREQUENCY(4),
     /**
-     * Changes the encoded custom-colour position.
+     * Changes the custom colour; the value is the encoded palette Float's raw integer bits.
      */
     COLOR(5),
     /**
-     * Selects a screen-colour button.
+     * Selects red (0), custom (1) or green (2) and returns output to the screen.
      */
     COLOR_BUTTON(6),
     /**
-     * Changes the selected controls/signal pager page.
+     * Selects the Controls (0) or Signal (1) pager page.
      */
     SCREEN(7),
     /**
-     * Changes the selected signal sample.
+     * Selects silence (0) or a signal sample (1..3).
      */
     SOUND(8),
     /**
@@ -103,6 +103,8 @@ enum class WatchModeChange(val wireValue: Int) {
  * A user-action snapshot lets the phone restore the watch configuration after local phone edits.
  * Connection checks and disconnect messages carry no snapshot. The receiver still checks peer
  * identity, session, ordering and freshness.
+ * Instances can be constructed without validation. Encoding preserves the supplied values;
+ * decoding and the receiving repository enforce the applicable wire and action rules.
  *
  * @property id Unique invitation or session identifier.
  * @property sequence Positive, increasing command number within this session.
@@ -208,6 +210,8 @@ data class WatchControlCommand(
          * Requires a positive sequence, known control ID and exact payload size. Attached
          * snapshots must match the command ID and timestamp and agree with its action. Freshness
          * and peer/session authorization remain the receiver's responsibility.
+         * A legacy command has no snapshot to compare, so its action-specific value is checked
+         * by the receiver rather than this decoder.
          *
          * @param bytes Encoded wire payload.
          * @return The decoded consistent command, or null for an invalid layout, correlation or

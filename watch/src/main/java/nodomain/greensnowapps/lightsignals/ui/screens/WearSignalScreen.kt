@@ -40,6 +40,9 @@ import nodomain.greensnowapps.lightsignals.ui.viewmodels.WearSoundViewModel
  *
  * Collects ViewModel state with the lifecycle and restores the prior window brightness on stop
  * or disposal. The host owns pager navigation.
+ * Only the selected, started page writes window brightness, even though the pager preloads its
+ * neighbour. Rotary input changes this composition's 0..1 brightness value, initially 1; it is
+ * not a saved preference and does not change the phone's brightness or signal timing.
  *
  * @param viewModel ViewModel supplying observable signal state and handling control events.
  * @param soundViewModel Host-supplied sound ViewModel; this screen currently does not read it.

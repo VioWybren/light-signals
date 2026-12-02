@@ -32,6 +32,9 @@ import javax.inject.Inject
  * message and connection events. Main-thread events delegate to the repository; derived flows
  * and asynchronous companion work use viewModelScope. Clearing releases phone control
  * sessions.
+ * Activity configuration changes retain this ViewModel. Merely stopping the Activity does not
+ * call [onCleared] or stop its torch service. The screen waits for [isReady] before sending
+ * ordinary control events; [select] additionally supports an early, queued selection.
  *
  * @property phoneCtrl Owner of the phone control and signal state.
  * @property phoneSyncStateRepository Phone-side transport and authenticated watch-session
@@ -50,6 +53,9 @@ class PhoneMainViewModel @Inject constructor(
     companion object {
         /**
          * Identifies the selected red, custom-colour, green or phone-torch control.
+         *
+         * Ordinals are saved and transferred to companions: red is 0, custom 1, green 2 and
+         * torch 3. Preserve this order when adding or refactoring controls.
          */
         enum class Active {
             /**
@@ -65,7 +71,7 @@ class PhoneMainViewModel @Inject constructor(
              */
             GREEN,
             /**
-             * Selects the companion phone's LED output.
+             * Requests this phone's LED output while retaining its last screen-colour selection.
              */
             FLASH
         }

@@ -14,6 +14,9 @@ import androidx.compose.runtime.setValue
  * A restored draft survives the first effect when the repository value is unchanged. A genuine
  * repository update, including one from a watch, still replaces the local draft. The caller keeps
  * ownership of drag/commit callbacks and signal behavior.
+ *
+ * @param persistedValue Latest encoded colour or interval value reported by the repository.
+ * @return Saveable mutable draft for this call site; separate slider calls retain separate drafts.
  */
 @Composable
 internal fun rememberPhoneSliderDraft(persistedValue: Float): MutableFloatState {

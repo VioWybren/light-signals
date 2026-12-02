@@ -1,5 +1,11 @@
 # Migrate from Bitbucket to GitHub
 
+This is the historical migration procedure. Migration is complete, and the maintainer confirmed
+green `full` and `release` GitHub runs for `develop` commit `35e7dda`. Do not recreate remotes or
+repeat the copy for ordinary work. Current status and daily steps are in [CI.md](CI.md) and
+[GIT_WORKFLOW.md](GIT_WORKFLOW.md). The preparation names and observations below describe
+the migration session.
+
 ## Scope
 
 Preserve commit history, `master`, `develop` and existing tags. The new repository is
@@ -26,7 +32,7 @@ git switch -c chore/github-migration
 ```
 
 If a migration branch already exists, keep using it; its spelling need not match the example.
-The current preparation branch is `chore/github-migratio`, as created. Later commands detect its name.
+The preparation session used `chore/github-migratio`, as created. Later commands detect its name.
 An untracked `phone/release/` directory
 contains generated bundle output; leave it on disk and do not stage it. The migration adds
 ignore rules for that directory and local signing files.

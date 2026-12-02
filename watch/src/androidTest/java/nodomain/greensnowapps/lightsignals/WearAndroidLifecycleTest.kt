@@ -46,7 +46,7 @@ class WearAndroidLifecycleTest {
      */
     @get:Rule(order = 1) val compose = createEmptyComposeRule()
     /**
-     * Control state or injected repository used by this test fixture.
+     * Shared watch repository whose foreground state and screen phases are asserted.
      */
     @Inject lateinit var controls: WearControlRepository
     /**
@@ -72,8 +72,8 @@ class WearAndroidLifecycleTest {
     }
 
     /**
-     * Stops test-owned signals and restores test-owned Activity, service or device resources
-     * after each case.
+     * Closes the test Activity and restores the original shared media-volume index after each
+     * case. Activity shutdown owns foreground signal and brightness cleanup.
      */
     @After fun close() {
         scenario?.close()

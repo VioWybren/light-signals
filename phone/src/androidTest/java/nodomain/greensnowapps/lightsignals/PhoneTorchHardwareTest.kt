@@ -34,7 +34,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Verifies real phone LED operation, screen-off timing and hardware cleanup.
+ * Observes real rear-camera torch callbacks, repeated screen-off phases and resource cleanup.
+ *
+ * Requires an advertised rear flash and skips through a test assumption when none exists.
+ * Three or more on/off callbacks prove continued phase changes during the bounded screen-off
+ * check; they do not measure light intensity, exact pulse duration or prolonged battery behavior.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -46,7 +50,7 @@ class PhoneTorchHardwareTest {
      */
     @get:Rule val hilt = HiltAndroidRule(this)
     /**
-     * Control state or injected repository used by this test fixture.
+     * Real phone state owner that starts the foreground torch service for hardware checks.
      */
     @Inject lateinit var controls: PhoneControlRepository
 

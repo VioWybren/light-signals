@@ -11,14 +11,18 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Queries rear-flash availability without requesting camera permission or opening a camera.
+ * Checks whether the phone advertises flash hardware, without opening a camera.
+ *
+ * This is a UI availability hint, not a guarantee that the rear torch can be enabled now.
+ * The feature flag or any flash-capable camera is enough for a positive result; the driver
+ * separately discovers a rear flash and handles write failures when the user enables it.
  *
  * @property query Synchronous hardware query, replaceable by tests.
  */
 @Singleton
 class PhoneTorchAvailability internal constructor(private val query: () -> Boolean) {
     /**
-     * Creates an application-context rear-flash query without running it during construction.
+     * Creates an application-context flash query without running it during construction.
      *
      * The caller chooses the query dispatcher; the torch ViewModel uses IO.
      *
@@ -28,7 +32,7 @@ class PhoneTorchAvailability internal constructor(private val query: () -> Boole
     @Inject constructor(@ApplicationContext context: Context) : this({ checkHasTorch(context) })
 
     /**
-     * Runs the injected rear-flash availability query without opening a camera.
+     * Runs the injected flash-availability query without opening a camera.
      *
      * The production query handles platform failures as unavailable. Run this synchronous query
      * off Main, as the torch ViewModel does.
@@ -38,16 +42,17 @@ class PhoneTorchAvailability internal constructor(private val query: () -> Boole
     fun hasTorch(): Boolean = query()
 
     /**
-     * Queries rear-flash characteristics and converts platform failures to unavailable hardware.
+     * Checks advertised flash support and converts camera-query failures to unavailable hardware.
      */
     private companion object {
         /**
-         * Queries rear-flash characteristics and handles platform lookup failures.
+         * Checks the flash feature flag, then any camera's flash characteristics as a fallback.
          *
          * Run this synchronous query off Main.
          *
          * @param context Context used to query the platform service or permission state.
-         * @return True when a usable rear flash is advertised.
+         * @return True when the feature flag or a flash-capable camera is advertised; false for
+         *     an absent camera service or a handled camera-query failure.
          */
         fun checkHasTorch(context: Context): Boolean {
             if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)) return true

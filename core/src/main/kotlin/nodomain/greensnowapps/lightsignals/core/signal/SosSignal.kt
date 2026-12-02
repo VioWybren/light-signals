@@ -14,6 +14,10 @@ const val SOS_UNIT_MS = 200L
  *
  * Stops on cancellation or a failed on-phase write. The owning session must perform final
  * output-off cleanup; this engine does not force a dispatcher or acquire Android resources.
+ * Each repetition sends three dots, three dashes and three dots. Dots last one unit, dashes
+ * last three, gaps within a letter last one, gaps between letters last three, and the gap
+ * before the next SOS lasts seven units. The Blink frequency slider does not change this pattern.
+ * Exceptions from the output callback and coroutine cancellation propagate to the owner.
  *
  * @param unitMillis Positive duration of one Morse unit in milliseconds, supplied by the caller.
  * @param writePhase Suspending output callback; true switches on, false switches off. Returning

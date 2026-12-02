@@ -19,6 +19,9 @@ import kotlin.math.roundToInt
  * Playback requests and asynchronous load callbacks share [lock], allowing playback
  * methods to be called from any thread after construction. [stopAll] clears playback
  * while retaining the pool and sample data for reuse.
+ * The singleton keeps the pool for the process lifetime. Failed loads are logged and discard
+ * pending playback without reloading; a failed play is represented by stream ID zero. Direct
+ * pool-construction or playback exceptions propagate, while volume-service failures are logged.
  *
  * [setVolume] changes the device's shared media-volume stream synchronously through
  * AudioManager. Preference persistence and local-versus-phone sound routing remain the

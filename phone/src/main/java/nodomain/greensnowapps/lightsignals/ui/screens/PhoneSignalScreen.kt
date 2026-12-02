@@ -39,7 +39,10 @@ import nodomain.greensnowapps.lightsignals.ui.viewmodels.PhoneMainViewModel
  * Displays the selected phone screen signal, using Blink/SOS phases and a dark screen for torch
  * output.
  *
- * Collects signal state with the lifecycle; the host owns page navigation.
+ * Collects signal state with the lifecycle; the host owns page navigation and the Activity owns
+ * immersive bars. The background covers the full window, while only the Back action is inset
+ * away from bars and cutouts. Composition does not start timing, torch writes or sound playback;
+ * those remain owned by repositories, the service and sound ViewModel.
  *
  * @param viewModel ViewModel supplying observable signal state and handling control events.
  * @param onBack Host-provided callback returning to the controls page.

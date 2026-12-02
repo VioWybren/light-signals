@@ -86,7 +86,8 @@ internal val KEY_PREF_ACTIVE_COLOR_BUTTON = intPreferencesKey(PREFERENCE_PREF_AC
  */
 internal val KEY_ACTIVE_SCREEN = intPreferencesKey(PREFERENCE_ACTIVE_SCREEN)
 /**
- * Stable preferences key for the saved signal-screen colour.
+ * Typed adapter for the retained legacy signal-screen-colour key. Current restoration and
+ * control events do not use it; screen colour is derived from selection and palette state.
  */
 internal val KEY_SIGNAL_SCREEN_COLOR = intPreferencesKey(PREFERENCE_SIGNAL_SCREEN_COLOR)
 

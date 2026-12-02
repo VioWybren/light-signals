@@ -1,7 +1,11 @@
 package nodomain.greensnowapps.lightsignals.core.sync
 
 /**
- * Defines the stable Data Layer path and field names shared by the phone and watch.
+ * Defines the stable DataItem path and field names shared by the phone and watch.
+ *
+ * These names belong to the legacy complete-snapshot transport. Modern request/reply messages
+ * use the binary codecs in this package instead. Keep spelling and value types compatible with
+ * installed older companions; changing an app version does not change this contract.
  */
 object ControlStateWire {
     /**
@@ -45,11 +49,11 @@ object ControlStateWire {
      */
     const val ACTIVE_COLOR_BUTTON = "key_active_color_button"
     /**
-     * Stable DataMap field name for snapshot creation time.
+     * Stable Long DataMap field for snapshot creation time in epoch milliseconds.
      */
     const val SENT_AT = "sentAt"
     /**
-     * Stable DataMap field name for explicit legacy connection start time.
+     * Stable Long DataMap field for explicit legacy connection start time in epoch milliseconds.
      */
     const val MANUAL_LINK_STARTED_AT = "manualLinkStartedAt"
 }

@@ -46,8 +46,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Verifies verified watch control and state-preserving reconnect while the phone is stopped or
- * locked.
+ * Verifies authorized handoff handlers and state-preserving reconnect while the phone is stopped
+ * or locked.
+ *
+ * Invokes unobfuscated handlers through test-only reflection while retaining their real listener,
+ * capability and readiness checks. The LED backend is fake. Matching-watch discovery is required
+ * by two cases, but this suite does not send actual watch-to-phone control messages over radio.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -66,11 +70,11 @@ class PhoneWatchBackgroundBehaviorTest {
      */
     private val torchEnabled = AtomicBoolean(false)
     /**
-     * Injected serialized torch driver; tests can replace it with a recording backend.
+     * Test torch-driver binding that updates fake hardware state through the real serialized driver.
      */
     @BindValue @JvmField val torchDriver = PhoneTorchDriver { enabled -> torchEnabled.set(enabled); true }
     /**
-     * Control state or injected repository used by this test fixture.
+     * Real phone control repository whose settings and service requests the handler tests inspect.
      */
     @Inject lateinit var controls: PhoneControlRepository
     /**
@@ -289,10 +293,11 @@ class PhoneWatchBackgroundBehaviorTest {
     }
 
     /**
-     * Invokes the real command handler on Main using a test-encoded disconnect command.
+     * Invokes the real command handler on Main using an encoded action or disconnect command.
+     * The helper's original name is retained; state-read reconnect tests also send a colour action.
      *
      * @param nodeId Simulated sender node ID.
-     * @param command Ordered DISCONNECT command to validate.
+     * @param command Ordered command subject to the handler's normal session and value checks.
      * @return Raw command acknowledgment bytes.
      */
     private fun disconnect(nodeId: String, command: WatchControlCommand): ByteArray = onMain {

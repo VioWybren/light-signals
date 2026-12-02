@@ -3,6 +3,10 @@
 package nodomain.greensnowapps.lightsignals
 
 import android.Manifest
+import android.app.UiAutomation
+import android.provider.Settings
+import android.view.Surface
+import androidx.test.platform.app.InstrumentationRegistry
 import android.content.res.Configuration
 import android.view.WindowManager
 import androidx.compose.ui.geometry.Rect
@@ -53,6 +57,7 @@ import nodomain.greensnowapps.lightsignals.model.FlashLightService
 import nodomain.greensnowapps.lightsignals.model.PhoneControlRepository
 import nodomain.greensnowapps.lightsignals.model.PhoneTorchAvailability
 import nodomain.greensnowapps.lightsignals.model.PhoneTorchDriver
+import nodomain.greensnowapps.lightsignals.ui.viewmodels.PhoneMainViewModel.Companion.Active
 import nodomain.greensnowapps.lightsignals.testing.DeviceTestSupport
 import nodomain.greensnowapps.lightsignals.testing.DeviceTestSupport.assertPermissionDenied
 import nodomain.greensnowapps.lightsignals.testing.DeviceTestSupport.context
@@ -70,6 +75,11 @@ import org.junit.runner.RunWith
 
 /**
  * Verifies phone Activity, notification, foreground-service and recording-torch behavior.
+ *
+ * Runs Android lifecycle, permission and window code in the isolated test app. Hilt replaces
+ * only torch discovery/writes with a recording backend, so LED phase assertions check requested
+ * writes rather than emitted light. Activity cleanup waits for service, notification and CPU-lock
+ * release. Separate hardware tests exercise the real camera service.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -104,7 +114,7 @@ class PhoneAndroidBehaviorTest {
     @BindValue @JvmField val torchAvailability = PhoneTorchAvailability { true }
 
     /**
-     * Injected serialized torch driver; tests can replace it with a recording backend.
+     * Test binding that records serialized writes and can reject enables without touching an LED.
      */
     // Android starts the real service and checks real permissions. Only the LED is replaced.
     @BindValue @JvmField val torchDriver = PhoneTorchDriver { enabled ->
@@ -116,7 +126,7 @@ class PhoneAndroidBehaviorTest {
     }
 
     /**
-     * Control state or injected repository used by this test fixture.
+     * Real phone state owner used to request modes and inspect service-failure recovery.
      */
     @Inject lateinit var controls: PhoneControlRepository
     /**
@@ -347,6 +357,7 @@ class PhoneAndroidBehaviorTest {
 
     /** Exercises real window insets, icon appearance and the full-window signal page. */
     @Test
+    @Suppress("DEPRECATION")
     fun edgeToEdgeKeepsControlsSafeAndSignalPageFullWindow() {
         launchPhone()
         compose.onNodeWithTag("phone_controls_viewport").assertIsDisplayed()
@@ -390,6 +401,12 @@ class PhoneAndroidBehaviorTest {
                     !darkIcons || !hasNavigationButtons, activity.window.isNavigationBarContrastEnforced)
             }
         }
+        /**
+         * Checks root-coordinate bounds against the latest visible bars/cutout inset rectangle.
+         *
+         * @param label Element description included in a failure.
+         * @param bounds Measured element bounds, allowing two pixels of rounding tolerance.
+         */
         fun assertSafe(label: String, bounds: Rect) {
             assertTrue("$label overlaps system bars/cutout: $bounds in $safeBounds",
                 bounds.left >= safeBounds.left - 2 && bounds.top >= safeBounds.top - 2 &&
@@ -408,6 +425,11 @@ class PhoneAndroidBehaviorTest {
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val colourPicker = compose.onNodeWithTag("phone_controls_color_picker").fetchSemanticsNode().boundsInRoot
         assertTrue("Page dots overlap the colour slider", indicator.bottom <= colourPicker.top + 2)
+        /**
+         * Finds a clickable navigation/menu node even when the label belongs to a child icon.
+         *
+         * @param label Target application's localized description resource ID.
+         */
         fun navigationButton(label: Int) = compose.onNode(
             hasClickAction() and (hasContentDescription(text(label)) or
                 hasAnyDescendant(hasContentDescription(text(label)))),
@@ -440,6 +462,23 @@ class PhoneAndroidBehaviorTest {
                 screenshot.recycle()
             }
         }
+        // Signal has hidden the bars; Controls' earlier visible-bar insets no longer
+        // describe its usable area, especially on legacy Android inset implementations.
+        scenario!!.onActivity { activity ->
+            val decor = activity.window.decorView
+            val visibility = decor.systemUiVisibility
+            var visibleTypes = WindowInsetsCompat.Type.displayCutout()
+            // Legacy LAYOUT_STABLE insets can still include bars hidden by these flags.
+            if (Build.VERSION.SDK_INT >= 30 || visibility and android.view.View.SYSTEM_UI_FLAG_FULLSCREEN == 0) {
+                visibleTypes = visibleTypes or WindowInsetsCompat.Type.statusBars()
+            }
+            if (Build.VERSION.SDK_INT >= 30 || visibility and android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION == 0) {
+                visibleTypes = visibleTypes or WindowInsetsCompat.Type.navigationBars()
+            }
+            val insets = checkNotNull(ViewCompat.getRootWindowInsets(decor)).getInsets(visibleTypes)
+            safeBounds = Rect(insets.left.toFloat(), insets.top.toFloat(),
+                (decor.width - insets.right).toFloat(), (decor.height - insets.bottom).toFloat())
+        }
         assertSafe("Back to controls", navigationButton(R.string.back_to_controls).fetchSemanticsNode().boundsInRoot)
         navigationButton(R.string.back_to_controls).performClick()
         compose.onNodeWithTag("phone_controls_viewport").assertIsDisplayed()
@@ -458,7 +497,11 @@ class PhoneAndroidBehaviorTest {
         compose.onNodeWithText(text(R.string.no_sound)).assertDoesNotExist()
     }
 
-    /** Exercises keyboard actions, signal-page recreation, Escape and system Back. */
+    /**
+     * Exercises focused Enter/Escape navigation, Signal recreation and system Back.
+     * Explicitly establishes keyboard focus before key input; it does not assert that Escape
+     * reaches an unfocused page immediately after a touch-only navigation.
+     */
     @Test fun keyboardPageNavigationAndSystemBackPreserveTheCurrentPage() {
         launchPhone()
         val next = compose.onNodeWithContentDescription(text(R.string.show_signal_page))
@@ -492,6 +535,44 @@ class PhoneAndroidBehaviorTest {
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         next.assertIsDisplayed()
         awaitSystemBarsVisible(true)
+    }
+
+    /**
+     * Rotates the real test display in both directions while retaining Signal, green and hidden
+     * bars. Restores the prior rotation and automatic-rotation mode in finally, including failure.
+     */
+    @Test fun signalPageAndColourSurviveRotationInBothDirections() {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val originalRotation = device.displayRotation
+        val automaticRotation = Settings.System.getInt(
+            context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 1,
+        ) == 1
+        try {
+            assertTrue(automation.setRotation(UiAutomation.ROTATION_FREEZE_0))
+            eventually("Display did not become portrait") { device.displayRotation == Surface.ROTATION_0 }
+            launchPhone()
+            compose.onNodeWithContentDescription(text(R.string.green_signal)).performClick()
+            compose.onNodeWithContentDescription(text(R.string.show_signal_page)).performClick()
+            val back = compose.onNodeWithContentDescription(text(R.string.back_to_controls))
+            back.assertIsDisplayed()
+            awaitSystemBarsVisible(false)
+            for (rotation in listOf(Surface.ROTATION_90, Surface.ROTATION_0)) {
+                assertTrue(automation.setRotation(rotation))
+                eventually("Display did not reach rotation $rotation") { device.displayRotation == rotation }
+                compose.waitForIdle()
+                device.waitForIdle()
+                back.assertIsDisplayed()
+                assertEquals("Rotation changed the selected page", 1, controls.screenIndex.value)
+                assertEquals("Rotation changed the selected colour", Active.GREEN, controls.activeButton.value)
+                awaitSystemBarsVisible(false)
+            }
+            back.performClick()
+            compose.onNodeWithContentDescription(text(R.string.green_signal)).assertIsSelected()
+            awaitSystemBarsVisible(true)
+        } finally {
+            automation.setRotation(originalRotation)
+            if (automaticRotation) automation.setRotation(UiAutomation.ROTATION_UNFREEZE)
+        }
     }
 
     /**
@@ -632,15 +713,31 @@ class PhoneAndroidBehaviorTest {
         }
     }
 
-    /** Checks actual window visibility after the system's show/hide animation settles. */
+    /**
+     * Waits for both system bars to reach the expected visibility, failing on timeout.
+     *
+     * Uses legacy visibility flags before API 30, where inset visibility is approximate;
+     * newer runtimes report actual visibility through root window insets.
+     *
+     * @param visible True to await visible bars, or false to await immersive hiding.
+     */
+    @Suppress("DEPRECATION")
     private fun awaitSystemBarsVisible(visible: Boolean) {
         eventually("System bars did not become ${if (visible) "visible" else "hidden"}") {
             var matches = false
             scenario!!.onActivity { activity ->
-                val insets = ViewCompat.getRootWindowInsets(activity.window.decorView)
-                matches = insets != null &&
-                    insets.isVisible(WindowInsetsCompat.Type.statusBars()) == visible &&
-                    insets.isVisible(WindowInsetsCompat.Type.navigationBars()) == visible
+                val decor = activity.window.decorView
+                if (Build.VERSION.SDK_INT < 30) {
+                    val flags = decor.systemUiVisibility
+                    val statusHidden = flags and android.view.View.SYSTEM_UI_FLAG_FULLSCREEN != 0
+                    val navigationHidden = flags and android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION != 0
+                    matches = statusHidden != visible && navigationHidden != visible
+                } else {
+                    val insets = ViewCompat.getRootWindowInsets(decor)
+                    matches = insets != null &&
+                        insets.isVisible(WindowInsetsCompat.Type.statusBars()) == visible &&
+                        insets.isVisible(WindowInsetsCompat.Type.navigationBars()) == visible
+                }
             }
             matches
         }

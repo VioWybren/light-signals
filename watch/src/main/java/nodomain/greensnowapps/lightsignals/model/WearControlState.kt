@@ -3,6 +3,9 @@ package nodomain.greensnowapps.lightsignals.model
 /**
  * Snapshots the watch controls published through the legacy Data Layer transport.
  *
+ * This value holder does not validate or apply settings. Its defaults describe this payload;
+ * the control repository separately defines preference-restoration defaults and signal jobs.
+ *
  * @property blinkEnabled Whether the Blink control is enabled.
  * @property sosEnabled Whether the SOS control is enabled.
  * @property torchOn Whether the phone LED is selected; false selects screen output.

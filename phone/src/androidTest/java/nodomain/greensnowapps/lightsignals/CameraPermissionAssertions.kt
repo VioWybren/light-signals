@@ -8,7 +8,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 
 /**
- * Asserts that the target APK declares no CAMERA permission.
+ * Asserts both that the target APK declares no CAMERA permission and that Android reports it
+ * denied. This does not grant or revoke permission or perform a camera operation.
  */
 @Suppress("DEPRECATION")
 internal fun assertCameraPermissionAbsent() {

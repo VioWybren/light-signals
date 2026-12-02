@@ -30,6 +30,20 @@ import androidx.compose.ui.unit.dp
  * All three selectors share one square size calculated from the remaining region, so none
  * can consume the next selector's space. Sliders share a row only in short windows where
  * separate rows would squeeze the selectors and their scaled SOS labels.
+ * Decisions use this window's remaining constraints rather than a device model or fixed
+ * orientation. Expanded windows limit the control cluster's width; wide, short windows spread
+ * side controls vertically. Visual pills may be 40 dp high while their slots remain 48 dp.
+ *
+ * @param modifier Bounds and placement supplied by the inset-aware screen.
+ * @param colorPicker Colour slider placed above the selectors, or beside the interval slider.
+ * @param intervalPicker Blink interval slider normally placed below the selectors.
+ * @param flashButton Upper left control receiving its visual width and height.
+ * @param sosButton Lower left control receiving its visual width and height.
+ * @param soundButton Upper right control receiving its visual width and height.
+ * @param blinkButton Lower right control receiving its visual width and height.
+ * @param redSignal Red selector receiving the shared diameter.
+ * @param middleSignal Custom-colour selector receiving the shared diameter.
+ * @param greenSignal Green selector receiving the shared diameter.
  */
 @Composable
 internal fun PhoneControlsLayout(
@@ -169,7 +183,16 @@ internal fun PhoneControlsLayout(
     }
 }
 
-/** Keeps classic lower-side placement and spreads landscape pairs through the available height. */
+/**
+ * Places two side actions in separate 48 dp slots, retaining the classic lower-side position.
+ *
+ * @param width Width reserved for this side column.
+ * @param buttonHeight Visual pill height passed to each action; its slot stays 48 dp high.
+ * @param spreadVertically True to give the actions more separation in a wide, short window.
+ * @param tag Stable semantic test tag for the column.
+ * @param upperControl Action rendered in the upper slot.
+ * @param lowerControl Action rendered in the lower slot.
+ */
 @Composable
 private fun SideControls(
     width: Dp,
@@ -191,6 +214,16 @@ private fun SideControls(
     }
 }
 
+/**
+ * Reserves a full-width slider slot with at least 48 dp of height.
+ *
+ * Passes minimum constraints to the slider so the whole reserved height can receive touches,
+ * rather than leaving an inaccessible strip around a visually narrow track.
+ *
+ * @param tag Stable semantic test tag for the slot.
+ * @param modifier Row weight or horizontal padding selected by the parent layout.
+ * @param content Slider drawn inside the reserved slot.
+ */
 @Composable
 private fun PickerSlot(
     tag: String,
@@ -209,6 +242,18 @@ private fun PickerSlot(
     }
 }
 
+/**
+ * Measures the final selector region and lays out three equally sized squares within it.
+ *
+ * Recalculates on constraint or density changes. Reserving side columns before this measurement
+ * keeps the green selector from receiving only the space left over by oversized earlier circles.
+ *
+ * @param modifier Remaining region assigned by the control cluster.
+ * @param maximumDiameter Upper visual size chosen for this window.
+ * @param redSignal First selector, receiving the calculated diameter.
+ * @param middleSignal Custom-colour selector, receiving the same diameter.
+ * @param greenSignal Last selector, receiving the same diameter.
+ */
 @Composable
 private fun SignalSelectors(
     modifier: Modifier,

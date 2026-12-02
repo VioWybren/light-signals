@@ -33,6 +33,9 @@ import nodomain.greensnowapps.lightsignals.core.signal.SignalColorPalette
  *
  * Hoists encoded drag values through onProgressChanged and completion through
  * onValueChangeFinished.
+ * Incoming saved positions are mapped to the ordered thumb position without rewriting their
+ * historical RGB value. Dragging adopts the current palette encoding and anchor snapping;
+ * persistence belongs to the caller. The gradient follows the slider's layout direction.
  *
  * @param progress Encoded shared palette position shown by the custom-colour slider.
  * @param onProgressChanged Hoisted callback receiving an encoded shared palette position while

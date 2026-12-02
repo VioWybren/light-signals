@@ -1,111 +1,114 @@
 # Changelog
 
-Notable changes since production version 3.03 are consolidated below.
+Released changes keep their original versions and dates. Current development changes remain
+under **Unreleased** until publication.
 
-## [Unreleased]
-
-- Adaptive phone controls fit changing window sizes and font settings without scrolling,
-  keeping the classic side controls, full-width portrait sliders and round colour selectors.
-- Phone arrows provide explicit Controls/Signal navigation. The signal page automatically
-  hides system bars, with transient edge-swipe reveal and restoration on Controls.
-- Improved Android three-button navigation contrast in light mode, retaining the translucent
-  street background and existing dark-mode appearance.
-- Restored the classic two-dot page indicator on Controls as well as the Signal page,
-  reserving a slim Controls row so large title text cannot cover the dots.
-- Use filled and outlined white page dots with subtle dark edging for photograph contrast,
-  retaining their positions, spacing and overall size.
-- Added shared feature checkpoint names to development builds, with a **Light Signals Dev**
-  launcher label. See [VERSIONING.md](VERSIONING.md#feature-checkpoints).
-
-## [v5.0.0] - 2026-11-25
+## Unreleased
 
 ### Added
 
-- A phone Quick Settings tile that opens the controls page, with setup guidance in the menu.
-- Version labels in the phone menu and watch sound screen, plus version details in Activity logs.
-- A shared color slider with more colors, including orange and violet, and white at the end.
-- Phone-led watch connection that launches the companion and transfers the phone configuration.
-- Remembered companion relationships, availability checks and automatic resume after temporary
-  interruptions. Explicit disconnect disables automatic resume.
-- Repository/state, palette, SOS timing/cancellation and communication contract tests.
-- Isolated Android test apps, shared test helpers, physical LED tests and optimized device builds.
-- A manual Bitbucket verification pipeline and guides for testing, versioning, architecture
-  and the Git workflow.
-- KDoc for production and test declarations, including lifecycle and resource ownership.
-- GitHub Actions verification with quick PR checks, manual full/release modes, cached builds
-  and downloadable test/lint reports; a guide for preserving branches, tags and history during migration.
+- Explicit phone arrows for moving between Controls and Signal.
+- Feature checkpoint names in development versions and a **Light Signals Dev** launcher label.
+- A development guide for setup, build variants and focused checks.
 
 ### Changed
 
-- Set the shared display version to `v5.0.0`, phone upload code to `375001` and watch upload
-  code to `375000`, all configured in root `gradle.properties`.
-- Removed the phone's camera permission, permission requests, explanation dialogs, obsolete
-  permission broadcasts and related localized text. Flashlight control still uses CameraManager.
-- Made notification permission independent of flashlight operation on Android 13 and later.
-- Kept phone controls usable during watch control. Each explicit watch action transfers a
-  complete configuration; local phone edits are not continuously mirrored to the watch.
-- Import the phone's current settings on resume and reconnection to the last connected phone.
-  Preserve the running phone signal instead of replacing it with standalone watch settings.
-- Route sound to the phone during companion control. Show sound off when remote playback is
-  unavailable, while allowing an explicit offline choice to restore watch sound.
-- Use the watch's media-volume range for its volume controls.
-- Share the palette, SOS engine, signal snapshots and communication codecs through `core`.
-- Make preference restoration asynchronous and wait for readiness before applying controls.
-- Use lifecycle-aware state collection and explicit foreground ownership for watch resources.
-- Refresh launcher, adaptive, monochrome and splash assets while preserving the brand design.
-- Use localized accessibility labels and Wear Material 3 theming where appropriate.
-- Replace the Material Icons library dependencies with the required XML vectors and retain
-  their license attribution.
-- Upgrade the Gradle wrapper to 9.9.1.
-- Enable R8 code/resource optimization for `release` and isolated `releasecheck` builds.
-  Preserve reflected Horologist Protobuf fields through targeted keep rules.
+- Fit phone controls to changing window sizes and font settings without scrolling. Keep the
+  classic side buttons, full-width portrait sliders and equally sized round color selectors.
+- Increase selector size and vertical action spacing in classic landscape. Position expanded
+  side controls halfway between the window edges and color column.
+- Handle system-bar and cutout insets on Controls while Signal fills the window. Signal always
+  hides the system bars, supports temporary edge-swipe reveal and restores them on Controls.
+- Improve light-mode three-button navigation contrast while retaining the photograph and
+  existing dark-mode appearance.
+- Show the two-dot page indicator on both pages, using filled/outlined white dots with dark
+  edging. Reserve its Controls row so large title text cannot cover it.
+- Compile both apps against API 37.2 while keeping target API 37. Use AGP's built-in Kotlin in
+  the Android modules and the Kotlin JVM plugin in `core`.
+- Update the build configuration to Gradle 9.9.3, AGP 9.5.3 and Kotlin 2.4.21.
+- Finalize KDoc and project guides for state, lifecycle, cancellation, failure handling and
+  adaptive UI behavior. Separate current checks from historical results.
 
 ### Fixed
 
-- LED blinking/SOS becoming steady or pausing when the phone display turns off. Timed sessions
-  hold a partial CPU wake lock through cancellation-safe cleanup.
-- Old torch jobs or service cleanup interfering with a newer signal. Serialized writes and
-  ownership tokens protect replacement sessions.
-- Missing foreground notification after the first notification-permission grant. Refresh the
-  active notification immediately and remove it when the service stops.
-- Watch discovery incorrectly treating an installed phone companion as missing after reopening.
-- Stale connection indicators and incomplete recovery when either app returns or the physical
-  connection becomes available again.
-- Watch actions leaving the phone in a locally selected SOS/blink mode. Apply each action's
-  captured configuration in order, including its mode and output selection.
-- Locked-phone handoff being rejected solely because the Activity was not resumed. Initialize
-  controls before the first draw and retain peer, readiness and session checks.
-- Explicit reconnect stopping a running phone blink when the watch app remained open.
-- Unhandled torch discovery, hardware and companion-operation failures.
-- Unsafe restoration of saved torch sessions, invalid frequencies and out-of-range settings.
-- Cancellation and queued preference writes being lost or treated as successful work.
-- SoundPool stream tracking, queued playback restarting after stop and duplicate local audio.
-- Watch cleanup depending on uninitialized playback resources during Activity stop.
-- Cached watch pages changing brightness and incomplete restoration when leaving the signal UI.
-- Palette discontinuities and compatibility with saved color positions from older versions.
+- Keep Signal visible during rotation by preventing preloaded offscreen phone controls from
+  taking focus, including on Android 7 tablets.
+
+### Repository maintenance
+
+- GitHub Actions provides quick pull-request checks and manual full/release modes.
+- GitHub migration is complete. The maintainer confirmed green full/release runs at `35e7dda`;
+  that result predates the Android 7 follow-up. Bitbucket remains a backup. See [CI](CI.md).
+
+## v5.0.0 — 25 November 2026
+
+This release consolidates the application changes since production version 3.03.
+
+### Added
+
+- A phone Quick Settings tile that opens Controls, with setup guidance in the menu.
+- Version labels in the phone menu and watch sound screen, plus version details in Activity logs.
+- A shared color slider with orange, violet and white at the end.
+- Phone-started watch connection with configuration transfer.
+- Remembered companion relationships, availability checks and automatic resume after temporary
+  interruptions. Explicit disconnect disables automatic resume.
+- Repository, palette, SOS and communication-contract tests, shared test helpers, isolated test
+  apps, physical LED tests and optimized test builds.
+- A manual Bitbucket verification pipeline and guides for testing, versioning and architecture.
+- Production/test KDoc covering lifecycle and resource ownership.
+
+### Changed
+
+- Use shared display version `v5.0.0`, phone code `375001` and watch code `375000` from
+  [gradle.properties](gradle.properties).
+- Remove camera permission, its prompts and obsolete permission UI. Keep flashlight control
+  through CameraManager and make notification permission optional on Android 13+.
+- Keep phone controls usable during watch control. Each watch action transfers its captured
+  full configuration; phone edits are not continuously mirrored to the watch.
+- Import current phone settings on resume or reconnection to the last phone, preserving a
+  running phone signal.
+- Route linked sound to the phone. Allow an explicit offline choice to restore watch sound.
+- Use the watch's media-volume range and lifecycle-owned brightness.
+- Share palette, SOS timing, snapshots and communication codecs through `core`.
+- Restore preferences asynchronously and wait for readiness before applying controls.
+- Use lifecycle-aware UI collection and explicit watch foreground ownership.
+- Refresh launcher/splash assets, localized accessibility labels and Wear Material 3 styling.
+- Replace Material Icons dependencies with the required XML vectors and retain their attribution.
+- Use Gradle 9.9.1 for this release and enable R8 code/resource optimization. Keep reflected
+  Horologist Protobuf fields through targeted rules.
+
+### Fixed
+
+- LED Blink/SOS pausing or becoming steady when the display turns off. Keep a partial CPU
+  wake lock through cancellation-safe cleanup.
+- Old torch jobs affecting newer signals; serialize writes and check owner tokens.
+- Missing foreground notification after its first permission grant, and incomplete cleanup.
+- Companion discovery, stale connection indicators and recovery after either app reopens.
+- Watch actions leaving the phone in a locally selected mode; apply captured settings in order.
+- Locked-phone handoff rejection based only on Activity visibility.
+- Explicit reconnect stopping a running phone blink.
+- Unhandled hardware/discovery failures, unsafe torch restoration and invalid saved settings.
+- Cancellation, queued preference writes, SoundPool stream tracking and duplicate/late playback.
+- Watch cleanup using uninitialized audio resources or cached pages changing brightness.
+- Palette discontinuities and compatibility with older saved color positions.
 - Splash clipping, monochrome proportions and the extra startup loading indicator.
-- Minimum-API Quick Settings lint findings and Android 7 test-helper incompatibilities.
-- Bitbucket SDK package installation and build-memory settings; keep debug JVM test tasks
-  available when instrumented tests target `uitest`.
-- Generated build output and local Android Studio device selection entering source control.
+- Minimum-API tile/test compatibility, Bitbucket SDK installation and build-memory settings.
+- Generated build files and local device selections entering source control.
 
-### Security and compatibility
+### Compatibility
 
-- Validate modern companion requests against sender identity, capability, session, timestamp
-  and increasing action sequence; reject malformed or inconsistent snapshots.
-- Separate remembered relationship identity from the last-phone routing hint. The hint alone
-  does not authorize control or automatic reconnection.
-- Retain legacy DataItem fields, preference keys and the earlier command endpoint for compatibility.
+- Validate modern companion messages against sender, capability, session, timestamp, sequence
+  and action/snapshot consistency.
+- Keep remembered relationship identity separate from the last-phone routing hint.
+- Retain legacy DataItem fields, preference keys and the earlier command endpoint.
 
-### Release status
+### Release record
 
-- Local Gradle 9.9.1 verification and optimized paired checks passed for v5.0.0. Earlier
-  Android device/emulator results remain attributed to their tested candidates; see [TESTING.md](TESTING.md).
 - Phone (`375001`) and watch (`375000`) were published on Google Play on 25 November 2026.
-  Play Console lists 16 November 2026 as the rollout start date.
+  Play Console records 16 November 2026 as the rollout start date.
 - Both published bundles record source commit `2e3cb30a365493397d02e35bc0dd66482af5950a`.
-- GitHub migration is complete. The manual `full` and `release` CI runs passed, as reported
-  by the maintainer. Bitbucket remains a backup.
-- A real 3.03-to-v5.0.0 upgrade and mixed-version pairing still need recorded results;
-  see [TESTING.md](TESTING.md#remaining-coverage).
-- Signing and publishing remain manual; no automated Play deployment is configured.
+- Local Gradle 9.9.1 and optimized paired checks passed for this release. Other results retain
+  their original candidate attribution in [Testing](TESTING.md#recorded-results).
+- No recorded result establishes the historical 3.03-to-v5.0.0 upgrade or all mixed-version
+  pairs. See [Remaining coverage](TESTING.md#remaining-coverage).
+- Signing and publishing are manual; there is no automated Play deployment.

@@ -44,10 +44,16 @@ import nodomain.greensnowapps.lightsignals.utils.PermissionUtils
  */
 @AndroidEntryPoint
 class PhoneMainActivity : ComponentActivity() {
-    /** Window state derived from the selected pager page, without a separate preference. */
+    /**
+     * Main-thread window mode last reported by the pager. A recreated Activity starts with
+     * Controls styling until the restored pager reports its selection; this is not a setting.
+     */
     private var signalPageVisible = false
 
-    /** Retained while immersive mode hides navigation insets on older Android versions. */
+    /**
+     * Last detected presence of tappable navigation buttons, retained while immersive mode
+     * hides their insets. Older Android versions begin with a conservative button assumption.
+     */
     private var hasNavigationButtons = Build.VERSION.SDK_INT < 29
 
     /**
@@ -148,6 +154,16 @@ class PhoneMainActivity : ComponentActivity() {
         content.requestApplyInsets()
     }
 
+    /**
+     * Updates navigation icon contrast for the current theme, page and navigation style.
+     *
+     * Call on Main. Refreshes the button/gesture classification only when usable insets are
+     * available, preserving the previous classification while older systems hide the bars.
+     * Light Controls uses dark icons and its own translucent button protection. Other cases
+     * retain platform contrast protection where supported. Does not show or hide system bars.
+     *
+     * @param insets Current root insets, or null before the window receives its first insets.
+     */
     private fun updateNavigationAppearance(insets: WindowInsetsCompat?) {
         // API 29 and older cannot supply visibility-independent tappable insets.
         if (insets != null && (Build.VERSION.SDK_INT >= 30 ||
@@ -193,19 +209,37 @@ class PhoneMainActivity : ComponentActivity() {
         applySystemBarVisibility()
     }
 
-    /** Reapply the selected page's window mode after returning from another window. */
+    /**
+     * Reapplies the selected page's system-bar mode when this window regains focus.
+     *
+     * @param hasFocus Whether Android has returned input focus to this Activity's window.
+     */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) applySystemBarVisibility()
     }
 
+    /**
+     * Applies a pager selection change to the Activity-owned window on Main.
+     *
+     * Repeated reports of the same page do nothing, so recomposition does not interrupt a
+     * transient bar reveal. Resume and window-focus callbacks separately restore window mode.
+     *
+     * @param visible True for Signal's immersive window, or false for visible bars on Controls.
+     */
     private fun setSignalPageVisible(visible: Boolean) {
         if (signalPageVisible == visible) return
         signalPageVisible = visible
         applySystemBarVisibility()
     }
 
-    /** The system owns transient reveal and its timeout; inset changes must not re-hide it. */
+    /**
+     * Shows system bars on Controls or requests immersive Signal mode with swipe-to-reveal.
+     *
+     * Call on Main after page, resume or window-focus changes. Android owns the transient
+     * reveal timeout. The inset listener updates appearance only and does not call this method,
+     * allowing a user-revealed bar to remain visible for its normal timeout.
+     */
     private fun applySystemBarVisibility() {
         updateNavigationAppearance(ViewCompat.getRootWindowInsets(window.decorView))
         val controller = WindowCompat.getInsetsController(window, window.decorView)

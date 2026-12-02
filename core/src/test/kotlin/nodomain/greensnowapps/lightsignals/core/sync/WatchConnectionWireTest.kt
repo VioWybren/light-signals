@@ -9,11 +9,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Verifies handoff, resume and authenticated-command wire contracts.
+ * Verifies binary handoff, resume and control-command layouts without Android or transport.
+ * Peer authorization and retry loops belong to repository/integration tests; these assertions
+ * exercise encoding, value bounds, correlation and timestamp checks only.
  */
 class WatchConnectionWireTest {
     /**
-     * Verifies that connection retries without a status and stops on an explicit rejection.
+     * Checks that missing status decodes as RETRY and each recognized status survives encoding.
      */
     @Test fun connectionRetriesWithoutAStatusAndStopsOnAnExplicitRejection() {
         assertEquals(WatchConnectionReply.RETRY, WatchConnectionReply.decode(null))
@@ -44,7 +46,7 @@ class WatchConnectionWireTest {
     }
 
     /**
-     * Verifies that resume carries only session IDS and expires.
+     * Checks that resume carries relationship/command IDs and a bounded creation timestamp.
      */
     @Test fun resumeCarriesOnlySessionIdsAndExpires() {
         val now = 100_000L
@@ -58,7 +60,7 @@ class WatchConnectionWireTest {
     }
 
     /**
-     * Verifies that release contains only the owning session ID.
+     * Checks the exact 16-byte connection-management UUID codec, independent of endpoint ownership.
      */
     @Test fun releaseContainsOnlyTheOwningSessionId() {
         val id = UUID.randomUUID()

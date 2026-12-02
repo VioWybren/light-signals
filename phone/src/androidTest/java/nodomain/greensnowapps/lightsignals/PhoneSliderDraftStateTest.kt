@@ -21,8 +21,13 @@ import org.junit.runner.RunWith
 /** Checks save/restore and incoming repository updates without committing a drag. */
 @RunWith(AndroidJUnit4::class)
 class PhoneSliderDraftStateTest {
+    /** Compose host used to restore saved state and inspect each independent slider draft. */
     @get:Rule val compose = createComposeRule()
 
+    /**
+     * Restores two uncommitted drafts, then verifies a new repository value replaces only its
+     * matching draft. The test does not commit a slider or change device settings.
+     */
     @Test fun independentDraftsSurviveRestorationAndFollowNewRepositoryValues() {
         var persistedColor by mutableFloatStateOf(100f)
         var persistedFrequency by mutableFloatStateOf(400f)

@@ -13,7 +13,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 
-/** Adds a modest light-theme contrast boost behind visible navigation buttons on Controls. */
+/**
+ * Draws a translucent white backing behind visible navigation buttons on light-theme Controls.
+ *
+ * Runs only on API 29 and later; earlier versions use qualified window resources. Intersecting
+ * navigation and tappable insets limits drawing to button areas, including a side bar in
+ * landscape. Gesture navigation, dark mode and Signal keep their existing window treatment.
+ * This drawing does not consume insets, change system-bar colours or handle navigation clicks.
+ */
 @Composable
 internal fun PhoneNavigationBarProtection() {
     // API 26-28 use the equivalent versioned window colour; older releases need light icons.

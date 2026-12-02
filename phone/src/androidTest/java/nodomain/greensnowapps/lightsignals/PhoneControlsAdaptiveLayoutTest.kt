@@ -64,13 +64,22 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
 
-/** Checks actual Compose bounds while resizing only the test composition. */
+/**
+ * Checks production control components in a local Compose window/font matrix.
+ *
+ * Overrides affect only the test composition. The fixtures use real layout, sliders and toggle
+ * surfaces with local state, so these checks neither run hardware nor prove companion transport.
+ * Whole-device insets, rotation and lifecycle behavior are covered by the Activity tests.
+ */
 @RunWith(AndroidJUnit4::class)
 class PhoneControlsAdaptiveLayoutTest {
+    /** Owns the test composition, semantic queries and synchronized input actions. */
     @get:Rule val compose = createComposeRule()
 
+    /** Target app context used to match localized control labels. */
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
+    /** Checks equal selectors, 48 dp targets, slider access and no scrolling in every matrix case. */
     @Test fun selectorsAndControlsFitWindowAndFontMatrixWithoutScrolling() {
         var window by mutableStateOf(WindowCase(320, 480, 1f))
         var density: Density? = null
@@ -94,6 +103,7 @@ class PhoneControlsAdaptiveLayoutTest {
         }
     }
 
+    /** Checks classic landscape retains top/bottom sliders, larger signals and separated actions. */
     @Test fun classicLandscapeKeepsSeparateSlidersAndUsesLargerSignals() {
         var fontScale by mutableStateOf(1f)
         var density: Density? = null
@@ -132,6 +142,7 @@ class PhoneControlsAdaptiveLayoutTest {
         }
     }
 
+    /** Guards full-width portrait slider slots while retaining the side-action inset at both fonts. */
     @Test fun classicPortraitSlidersSpanViewportAndKeepSideControlsInset() {
         var window by mutableStateOf(WindowCase(320, 480, 1f))
         var density: Density? = null
@@ -166,6 +177,7 @@ class PhoneControlsAdaptiveLayoutTest {
         }
     }
 
+    /** Taps the upper and lower edges of each 48 dp action target, outside the smaller painted pill. */
     @Test fun classicPortraitPillsKeepTheirFullHeightTouchTargets() {
         var density: Density? = null
         compose.setContent {
@@ -191,6 +203,7 @@ class PhoneControlsAdaptiveLayoutTest {
         assertControlsFit("393x700dp classic portrait touch edges, fontScale=2.0", checkNotNull(density))
     }
 
+    /** Preserves green selection and a contained, single-line SOS label while resizing at 200% font. */
     @Test fun selectedSignalAndLargeSosLabelFitAfterResizing() {
         var window by mutableStateOf(WindowCase(393, 700, 2f))
         var density: Density? = null
@@ -227,6 +240,7 @@ class PhoneControlsAdaptiveLayoutTest {
         }
     }
 
+    /** Checks an absent torch leaves SOS in its lower-left slot, aligned with Blink. */
     @Test fun missingTorchKeepsSosOnTheLeftAlignedWithBlink() {
         compose.setContent {
             DeviceConfigurationOverride(
@@ -248,6 +262,7 @@ class PhoneControlsAdaptiveLayoutTest {
         assertTrue("Sound must remain above Blink", sound.bottom <= blink.top)
     }
 
+    /** Verifies real edge touches change both slider values in paired and stacked arrangements. */
     @Test fun sliderTopAndBottomEdgesAcceptTouchesWithinReservedTargets() {
         var window by mutableStateOf(WindowCase(320, 240, 2f))
         var density: Density? = null
@@ -299,21 +314,48 @@ class PhoneControlsAdaptiveLayoutTest {
         }
     }
 
+    /**
+     * Finds a selector by its localized label and selected-state semantics, excluding the slider.
+     *
+     * @param label String resource ID used by the selector's content description.
+     * @return The matching selector interaction; assertions resolve its semantics node.
+     */
     private fun signalNode(label: Int) = compose.onNode(
         hasContentDescription(context.getString(label)) and
             SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected),
     )
 
+    /**
+     * Finds the interactive toggle inside the tagged torch/SOS/sound/Blink fixture slot.
+     *
+     * @param index Fixture slot: 0 for torch, 1 for SOS, 2 for sound and 3 for Blink.
+     * @return The toggle interaction inside that slot.
+     */
     private fun actionNode(index: Int) = compose.onNode(
         hasAnyAncestor(hasTestTag("adaptive_test_action_$index")) and
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState),
     )
 
+    /**
+     * Finds the range-bearing slider inside a tagged reserved slot, rather than the slot itself.
+     *
+     * @param slotTag Test tag of the color or interval slider's parent slot.
+     * @return The slider interaction used for range and touch assertions.
+     */
     private fun sliderNode(slotTag: String) = compose.onNode(
         hasAnyAncestor(hasTestTag(slotTag)) and
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
     )
 
+    /**
+     * Checks shape, minimum targets, containment, classic placement and non-overlap for a case.
+     *
+     * Slider layout bounds and reserved targets are checked separately because Material can
+     * expand semantic range bounds around a custom track. Edge-touch tests verify actual input.
+     *
+     * @param case Window/font description included in assertion failures.
+     * @param density Actual composition density used to convert 48 dp to pixels.
+     */
     private fun assertControlsFit(case: String, density: Density) {
         val viewport = compose.onNodeWithTag("phone_controls_viewport").fetchSemanticsNode().boundsInRoot
         val minimumTarget = with(density) { 48.dp.toPx() }
@@ -416,11 +458,25 @@ class PhoneControlsAdaptiveLayoutTest {
         ).assertCountEquals(0)
     }
 
+    /**
+     * Checks both target dimensions against the pixel minimum, allowing 1.1 pixels for rounding.
+     *
+     * @param label Control/case description for failures.
+     * @param bounds Semantic input bounds in root coordinates.
+     * @param minimum Pixel equivalent of the required 48 dp target.
+     */
     private fun assertMinimumTarget(label: String, bounds: Rect, minimum: Float) {
         assertTrue("$label is narrower than 48dp: $bounds", bounds.width + 1.1f >= minimum)
         assertTrue("$label is shorter than 48dp: $bounds", bounds.height + 1.1f >= minimum)
     }
 
+    /**
+     * Asserts all child edges are inside the parent, with a 1.1-pixel measurement tolerance.
+     *
+     * @param label Control/case description for failures.
+     * @param child Bounds to check.
+     * @param parent Container bounds in the same root coordinates.
+     */
     private fun assertContained(label: String, child: Rect, parent: Rect) {
         assertTrue(
             "$label is clipped or outside its container: $child within $parent",
@@ -429,6 +485,14 @@ class PhoneControlsAdaptiveLayoutTest {
         )
     }
 
+    /**
+     * Assembles real controls with local test state and a stable, non-dynamic Material theme.
+     *
+     * @param sosOn Whether selected colour controls display the SOS label.
+     * @param hasTorch Whether the upper-left fixture action exists.
+     * @param onColorChanged Records colour-slider input without persistence or communication.
+     * @param onIntervalChanged Records interval-slider input without starting a signal.
+     */
     @Composable private fun TestControls(
         sosOn: Boolean = false,
         hasTorch: Boolean = true,
@@ -479,6 +543,13 @@ class PhoneControlsAdaptiveLayoutTest {
         }
     }
 
+    /**
+     * Draws a production pill toggle with a local checked state for touch-target assertions.
+     *
+     * @param index Stable fixture slot: torch 0, SOS 1, sound 2 or Blink 3.
+     * @param width Visual pill width supplied by the adaptive layout.
+     * @param height Visual pill height supplied by the adaptive layout.
+     */
     @Composable private fun TestAction(index: Int, width: Dp, height: Dp) {
         var checked by remember { mutableStateOf(false) }
         val label = listOf(R.string.flashlight, R.string.sos_signal, R.string.sound_selection, R.string.blink_signal)[index]
@@ -495,6 +566,16 @@ class PhoneControlsAdaptiveLayoutTest {
         }
     }
 
+    /**
+     * Draws a production colour selector with fixture-owned selection and a steady lit phase.
+     *
+     * @param label Localized label resource, also used as this selector's fixture identity.
+     * @param color Fixed fixture fill colour.
+     * @param size Shared diameter calculated by the production layout.
+     * @param selected Currently selected fixture identity.
+     * @param sosOn Whether to render the selected SOS label.
+     * @param onClick Changes fixture selection when clicked.
+     */
     @Composable private fun TestSignal(
         label: Int, color: Color, size: Dp, selected: Int, sosOn: Boolean, onClick: () -> Unit,
     ) {
@@ -504,8 +585,17 @@ class PhoneControlsAdaptiveLayoutTest {
         )
     }
 
+    /**
+     * Configuration applied to the composition rather than to the emulator's global settings.
+     *
+     * @property width Forced width in dp.
+     * @property height Forced height in dp.
+     * @property fontScale Font multiplier; the matrix uses 1 for normal and 2 for 200%.
+     */
     private data class WindowCase(val width: Int, val height: Int, val fontScale: Float) {
+        /** Forced dimensions converted to Compose dp units for the test override. */
         val size get() = DpSize(width.dp, height.dp)
+        /** Identifies the window and font setting in failed matrix assertions. */
         override fun toString() = "${width}x${height}dp, fontScale=$fontScale"
     }
 }

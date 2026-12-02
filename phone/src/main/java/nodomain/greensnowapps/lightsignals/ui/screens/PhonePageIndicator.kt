@@ -15,7 +15,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 
-/** Filled/outlined white page dots with dark edging for contrast over the photograph. */
+/**
+ * Draws a filled white dot for the selected page and outlined white dots for the others.
+ *
+ * Dark edging keeps the dots visible over the photograph and signal colours. These are
+ * decorative indicators; navigation belongs to the pager and arrow buttons.
+ *
+ * @param selectedPage Zero-based page whose dot is filled; other dots remain outlined.
+ * @param pageCount Number of dots supplied by the pager.
+ * @param modifier Placement supplied by the Controls header or Signal overlay.
+ */
 @Composable
 internal fun PhonePageIndicator(selectedPage: Int, pageCount: Int, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.Center) {

@@ -26,6 +26,10 @@ import nodomain.greensnowapps.lightsignals.COLOR_UNCHECKED_BUTTON
 /**
  * Displays the original phone pill proportions inside an accessible Material toggle target.
  *
+ * The painted pill keeps the supplied proportions while the surrounding input target is at
+ * least 48 dp in each dimension. Checked state is supplied by the caller; a click requests a
+ * new value without owning persistence, signal timing or output.
+ *
  * @param toggleBtnWidth Visual width of the pill.
  * @param toggleBtnHeight Visual height of the pill; the input target is at least 48dp high.
  * @param checkedBtn Whether the toggle currently appears selected.
