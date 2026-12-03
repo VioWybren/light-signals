@@ -2,26 +2,26 @@ package nodomain.greensnowapps.lightsignals.ui.screens
 
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
-import android.annotation.SuppressLint
-import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,6 +37,7 @@ import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -46,7 +47,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,7 +59,6 @@ import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -67,8 +66,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import nodomain.greensnowapps.lightsignals.APP_FAILED_TO_LAUNCH_ON_WATCH
@@ -120,18 +119,23 @@ private const val MAX_SLIDER_PROGRESS = 1000f
  *
  * Collects ViewModel state with the lifecycle, hoists next-page navigation through onNext and
  * uses snackbarHostState for connection and operation feedback.
+ * Colour dragging previews a local saveable draft and commits on release. Frequency dragging
+ * applies live Blink timing, then persists the slider selection on release. Repository updates
+ * replace stale drafts. The inset-aware header and viewport reserve space before the adaptive
+ * control layout measures its equal selectors; this screen does not scroll its controls.
  *
  * @param viewModel ViewModel supplying observable signal state and handling control events.
  * @param onNext Hoisted callback that navigates to the signal display.
  * @param snackbarHostState Host state used to display operation feedback and connection notices.
+ * @param pageIndicator Decorative current-page dots placed above the colour slider.
  */
-@SuppressLint("UnusedBoxWithConstraintsScope")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PhoneMainScreen(
     viewModel: PhoneMainViewModel,
     onNext: () -> Unit,
     snackbarHostState: SnackbarHostState,
+    pageIndicator: @Composable () -> Unit,
 ) {
 
     val phoneTorchViewModel: PhoneTorchViewModel = hiltViewModel()
@@ -143,18 +147,10 @@ fun PhoneMainScreen(
 
     val persistedFrequencyProgress by viewModel.progressFrequency.collectAsStateWithLifecycle()
 
-    var sliderPositionFrequency by remember { mutableFloatStateOf(persistedFrequencyProgress) }
-
-    LaunchedEffect(persistedFrequencyProgress) {
-        sliderPositionFrequency = persistedFrequencyProgress
-    }
+    var sliderPositionFrequency by rememberPhoneSliderDraft(persistedFrequencyProgress)
 
     val persistedColorProgress by viewModel.progressColor.collectAsStateWithLifecycle()
-    var sliderPositionColor by remember { mutableFloatStateOf(persistedColorProgress) }
-
-    LaunchedEffect(persistedColorProgress) {
-        sliderPositionColor = persistedColorProgress
-    }
+    var sliderPositionColor by rememberPhoneSliderDraft(persistedColorProgress)
 
     val liveMiddleColor = remember(sliderPositionColor) {
         PhoneUtils.computeSpecialColor(sliderPositionColor.toInt())
@@ -288,365 +284,238 @@ fun PhoneMainScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name), color = Color.White) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent
-                ),
-                expandedHeight = 50.dp,
-                scrollBehavior = null,
-                actions = {
-                    var expanded by remember { mutableStateOf(false) }
-
-                    IconButton(onClick = { expanded = true }) {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.ic_filled_more_vert_24),
-                            contentDescription = stringResource(R.string.menu),
-                            tint = Color.White
-                        )
-                    }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_item_synchronize_with_watch)) },
-                            enabled = !isLaunchingOnWear,
-                            leadingIcon = {
-                                Icon(
-                                    ImageVector.vectorResource(R.drawable.ic_outlined_watch_24),
-                                    contentDescription = null
-                                )
-                            },
-                            onClick = {
-                                showConnectToWatchDialog = true
-                                expanded = false
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_item_add_quick_settings_tile)) },
-                            leadingIcon = {
-                                Icon(
-                                    ImageVector.vectorResource(R.drawable.outline_traffic_24),
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                expanded = false
-                                activity.requestQuickSettingsTile(
-                                    onAvailable = { showSnack(quickSettingsUsage) },
-                                    onManualSetup = { scope.launch { showQuickSettingsInstructions = true } },
-                                )
-                            },
-                        )
-                        HorizontalDivider()
+            Column {
+                TopAppBar(
+                    title = {
                         Text(
-                            text = BuildConfig.VERSION_NAME,
-                            modifier = Modifier
-                                .align(Alignment.End)
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
+                            stringResource(R.string.app_name), color = Color.White,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent
+                    ),
+                    windowInsets = WindowInsets.safeDrawing.union(WindowInsets.systemBarsIgnoringVisibility).only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                    ),
+                    expandedHeight = 50.dp,
+                    scrollBehavior = null,
+                    actions = {
+                        IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_arrow_forward_24),
+                                contentDescription = stringResource(R.string.show_signal_page),
+                                tint = Color.White,
+                            )
+                        }
+                        var expanded by remember { mutableStateOf(false) }
+
+                        IconButton(onClick = { expanded = true }) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_filled_more_vert_24),
+                                contentDescription = stringResource(R.string.menu),
+                                tint = Color.White
+                            )
+                        }
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_item_synchronize_with_watch)) },
+                                enabled = !isLaunchingOnWear,
+                                leadingIcon = {
+                                    Icon(
+                                        ImageVector.vectorResource(R.drawable.ic_outlined_watch_24),
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    showConnectToWatchDialog = true
+                                    expanded = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_item_add_quick_settings_tile)) },
+                                leadingIcon = {
+                                    Icon(
+                                        ImageVector.vectorResource(R.drawable.outline_traffic_24),
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    expanded = false
+                                    activity.requestQuickSettingsTile(
+                                        onAvailable = { showSnack(quickSettingsUsage) },
+                                        onManualSetup = { scope.launch { showQuickSettingsInstructions = true } },
+                                    )
+                                },
+                            )
+                            HorizontalDivider()
+                            Text(
+                                text = BuildConfig.VERSION_NAME,
+                                modifier = Modifier
+                                    .align(Alignment.End)
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
-                }
-            )
+                )
+                pageIndicator()
+            }
         },
         contentWindowInsets = WindowInsets(0),
     )
     { innerPadding ->
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .paint(
                     painter = painterResource(R.drawable.street_2_blur_1),
                     contentScale = ContentScale.Crop
                 )
-                .navigationBarsPadding()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.union(WindowInsets.systemBarsIgnoringVisibility)
+                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                )
         ) {
 
-            val configuration = LocalConfiguration.current
-            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            val reference = min(maxWidth, maxHeight)
-
-            var colorButtonSize = 160.dp
-            var toggleBtnHeight = 40.dp
-            var toggleBtnWidth = 80.dp
-            var leftColumnPaddingStart = 10.dp
-            var rightColumnPaddingEnd = 10.dp
-
-            when {
-                reference >= 700.dp -> {
-                    colorButtonSize = 300.dp
-                    toggleBtnWidth = 100.dp
-                    toggleBtnHeight = 50.dp
-                    leftColumnPaddingStart = 20.dp
-                    rightColumnPaddingEnd = 20.dp
-                }
-                reference >= 600.dp -> {
-                    colorButtonSize = 200.dp
-                    toggleBtnWidth = 100.dp
-                    toggleBtnHeight = 50.dp
-                    leftColumnPaddingStart = 20.dp
-                    rightColumnPaddingEnd = 20.dp
-                }
-                reference > 360.dp -> {
-                    colorButtonSize = 160.dp
-                    toggleBtnWidth = 80.dp
-                    toggleBtnHeight = 40.dp
-                    leftColumnPaddingStart = 10.dp
-                    rightColumnPaddingEnd = 10.dp
-                }
-                reference <= 360.dp -> {
-                    colorButtonSize = 120.dp
-                    toggleBtnWidth = 80.dp
-                    toggleBtnHeight = 40.dp
-                    leftColumnPaddingStart = 10.dp
-                    rightColumnPaddingEnd = 10.dp
-                }
-                else -> 160.dp
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-
-                PhoneColorPickerSlider(
-                    progress = sliderPositionColor,
-                    onProgressChanged = { newValue ->
-                        sliderPositionColor = newValue
-                    },
-                    onValueChangeFinished = {
-                        viewModel.updateColorProgress(sliderPositionColor)
-                    }
-                )
-
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                )
-                {
-                    Column(
-                        modifier = Modifier
-                            .padding(start = leftColumnPaddingStart)
-                            .wrapContentWidth()
-                            .align(Alignment.BottomStart),
-                        verticalArrangement = Arrangement.SpaceBetween,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Spacer(Modifier.weight(7f))
-
-                        if (hasTorch == true) {
-                            PhoneFlashButton(
-                                toggleBtnWidth, toggleBtnHeight, checkedFlash, viewModel, activity, iconSize,
-                            )
-                        }
-
-                        Spacer(Modifier.weight(1f))
-
-                        PhoneSosButton(
-                            toggleBtnWidth, toggleBtnHeight, checkedSOS, viewModel, iconSize,
+            PhoneControlsLayout(
+                colorPicker = {
+                    PhoneColorPickerSlider(
+                        progress = sliderPositionColor,
+                        onProgressChanged = { sliderPositionColor = it },
+                        onValueChangeFinished = {
+                            viewModel.updateColorProgress(sliderPositionColor)
+                        },
+                    )
+                },
+                intervalPicker = {
+                    val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
+                    val frequencySliderState = remember {
+                        SliderState(
+                            value = MIN_TIME_MS + MAX_TIME_MS - sliderPositionFrequency,
+                            steps = 8,
+                            trackRange = MIN_SLIDER_PROGRESS..MAX_SLIDER_PROGRESS,
                         )
-
-                        Spacer(Modifier.weight(1f))
                     }
-                    Column(
+                    frequencySliderState.value = MIN_TIME_MS + MAX_TIME_MS - sliderPositionFrequency
+
+                    Slider(
+                        state = frequencySliderState,
+                        onValueChange = { newValue ->
+                            val delay = MIN_TIME_MS + MAX_TIME_MS - newValue
+                            sliderPositionFrequency = delay
+                            viewModel.updateBlinkDelay(delay.toLong())
+                        },
+                        interactionSource = interactionSource,
                         modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(0.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .padding(0.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isLandscape) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                    modifier = Modifier.wrapContentWidth()
-                                ) {
-                                    PhoneColorButton(
-                                        sosOn,
-                                        flashOn,
-                                        Color.Red,
-                                        activeButton == Active.RED,
-                                        blinkOn,
-                                        colorBlinkActive,
-                                        labelRes = R.string.red_signal,
-                                        size = colorButtonSize,
-                                        onClick = { viewModel.select(Active.RED) }
+                            .semantics { contentDescription = intervalDescription },
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color.Cyan,
+                            activeTickColor = Color.Green
+                        ),
+                        onValueChangeFinished = {
+                            viewModel.updateFrequencyProgress(sliderPositionFrequency)
+                        },
+                        thumb = {
+                            Label(
+                                label = {
+                                    Box(
+                                        modifier = Modifier
+                                            .background(
+                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                shape = RoundedCornerShape(4.dp)
+                                            )
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
-                                    PhoneColorButton(
-                                        sosOn,
-                                        flashOn,
-                                        liveMiddleColor,
-                                        activeButton == Active.MIDDLE,
-                                        blinkOn,
-                                        colorBlinkActive,
-                                        labelRes = R.string.custom_color_signal,
-                                        size = colorButtonSize,
-                                        onClick = { viewModel.select(Active.MIDDLE) }
-                                    )
-                                    PhoneColorButton(
-                                        sosOn,
-                                        flashOn,
-                                        Color.Green,
-                                        activeButton == Active.GREEN,
-                                        blinkOn,
-                                        colorBlinkActive,
-                                        labelRes = R.string.green_signal,
-                                        size = colorButtonSize,
-                                        onClick = { viewModel.select(Active.GREEN) }
-                                    )
-                                }
-                            } else {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                                    modifier = Modifier.wrapContentHeight()
-                                ) {
-                                    PhoneColorButton(
-                                        sosOn,
-                                        flashOn,
-                                        Color.Red,
-                                        activeButton == Active.RED,
-                                        blinkOn,
-                                        colorBlinkActive,
-                                        labelRes = R.string.red_signal,
-                                        size = colorButtonSize,
-                                        onClick = { viewModel.select(Active.RED) }
-                                    )
-                                    PhoneColorButton(
-                                        sosOn,
-                                        flashOn,
-                                        liveMiddleColor,
-                                        activeButton == Active.MIDDLE,
-                                        blinkOn,
-                                        colorBlinkActive,
-                                        labelRes = R.string.custom_color_signal,
-                                        size = colorButtonSize,
-                                        onClick = { viewModel.select(Active.MIDDLE) }
-                                    )
-                                    PhoneColorButton(
-                                        sosOn,
-                                        flashOn,
-                                        Color.Green,
-                                        activeButton == Active.GREEN,
-                                        blinkOn,
-                                        colorBlinkActive,
-                                        labelRes = R.string.green_signal,
-                                        size = colorButtonSize,
-                                        onClick = { viewModel.select(Active.GREEN) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .padding(end = rightColumnPaddingEnd)
-                            .wrapContentWidth()
-                            .align(Alignment.BottomEnd),
-                        verticalArrangement = Arrangement.SpaceBetween,
-                        horizontalAlignment = Alignment.End
-                    ) {
-
-                        Spacer(Modifier.weight(7f))
-
-                        PhoneSoundMenuButton(toggleBtnWidth, toggleBtnHeight, iconSize)
-
-                        Spacer(Modifier.weight(1f))
-
-                        PhoneBlinkButton(
-                            toggleBtnWidth, toggleBtnHeight, checkedBlink, sosOn, viewModel, iconSize,
-                        )
-
-                        Spacer(Modifier.weight(1f))
-                    }
-                }
-
-                val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
-
-                Slider(
-                    value = MIN_TIME_MS + MAX_TIME_MS - sliderPositionFrequency,
-                    onValueChange = { newValue ->
-                        val delay = MIN_TIME_MS + MAX_TIME_MS - newValue
-                        sliderPositionFrequency = delay
-                        viewModel.updateBlinkDelay(delay.toLong())
-                    },
-                    interactionSource = interactionSource,
-                    valueRange = MIN_SLIDER_PROGRESS..MAX_SLIDER_PROGRESS,
-                    steps = 8,
-                    modifier = Modifier
-                        .semantics { contentDescription = intervalDescription },
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color.Cyan,
-                        activeTickColor = Color.Green
-                    ),
-                    onValueChangeFinished = {
-                        viewModel.updateFrequencyProgress(sliderPositionFrequency)
-                    },
-                    thumb = {
-                        Label(
-                            label = {
+                                    {
+                                        Text(
+                                            text = stringResource(R.string.interval_milliseconds, sliderPositionFrequency.roundToInt()),
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
+                                },
+                                interactionSource = interactionSource,
+                            ) {
                                 Box(
                                     modifier = Modifier
+                                        .clip(CircleShape)
+                                        .size(35.dp)
                                         .background(
-                                            color = MaterialTheme.colorScheme.surfaceVariant,
-                                            shape = RoundedCornerShape(4.dp)
+                                            Brush.horizontalGradient(
+                                                listOf(
+                                                    Color(0xffffc27e),
+                                                    Color(0xffed6100)
+                                                )
+                                            ), shape = CircleShape
                                         )
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        .border(1.dp, color = Color.White, shape = CircleShape)
                                 )
-                                {
-                                    Text(
-                                        text = stringResource(R.string.interval_milliseconds, sliderPositionFrequency.roundToInt()),
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                }
-                            },
-                            interactionSource = interactionSource,
-                        ) {
+                            }
+                        },
+                        track = { sliderState ->
                             Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .size(35.dp)
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(15.dp)
                                     .background(
                                         Brush.horizontalGradient(
                                             listOf(
-                                                Color(0xffffc27e),
-                                                Color(0xffed6100)
+                                                Color(0XFFf9f9f9),
+                                                Color(0xFF545454)
                                             )
-                                        ), shape = CircleShape
+                                        ),
+                                        shape = RoundedCornerShape(10.dp)
                                     )
-                                    .border(1.dp, color = Color.White, shape = CircleShape)
                             )
-                        }
-                    },
-                    track = { sliderState ->
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(15.dp)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            Color(0XFFf9f9f9),
-                                            Color(0xFF545454)
-                                        )
-                                    ),
-                                    shape = RoundedCornerShape(10.dp)
-                                )
-                        )
-                    },
-                )
-            }
+                        },
+                    )
+                },
+                flashButton = { width, height ->
+                    if (hasTorch == true) {
+                        PhoneFlashButton(width, height, checkedFlash, viewModel, activity, iconSize)
+                    }
+                },
+                sosButton = { width, height ->
+                    PhoneSosButton(width, height, checkedSOS, viewModel, iconSize)
+                },
+                soundButton = { width, height ->
+                    PhoneSoundMenuButton(width, height, iconSize)
+                },
+                blinkButton = { width, height ->
+                    PhoneBlinkButton(width, height, checkedBlink, sosOn, viewModel, iconSize)
+                },
+                redSignal = { diameter ->
+                    PhoneColorButton(
+                        sosOn, flashOn, Color.Red, activeButton == Active.RED,
+                        blinkOn, colorBlinkActive,
+                        labelRes = R.string.red_signal,
+                        size = diameter,
+                        onClick = { viewModel.select(Active.RED) },
+                    )
+                },
+                middleSignal = { diameter ->
+                    PhoneColorButton(
+                        sosOn, flashOn, liveMiddleColor, activeButton == Active.MIDDLE,
+                        blinkOn, colorBlinkActive,
+                        labelRes = R.string.custom_color_signal,
+                        size = diameter,
+                        onClick = { viewModel.select(Active.MIDDLE) },
+                    )
+                },
+                greenSignal = { diameter ->
+                    PhoneColorButton(
+                        sosOn, flashOn, Color.Green, activeButton == Active.GREEN,
+                        blinkOn, colorBlinkActive,
+                        labelRes = R.string.green_signal,
+                        size = diameter,
+                        onClick = { viewModel.select(Active.GREEN) },
+                    )
+                },
+            )
 
             if (isLaunchingOnWear) {
                 Column(

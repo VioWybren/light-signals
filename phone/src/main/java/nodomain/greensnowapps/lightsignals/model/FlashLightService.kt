@@ -42,6 +42,9 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * Observes requested modes on Main and serializes camera writes through the IO-backed torch
  * driver. Timed sessions hold a partial wake lock through cancellation-safe torch cleanup.
+ * The service can continue while the Activity is stopped. It is not sticky: a killed process
+ * needs a new start request rather than silently reviving a saved LED session. A failed enable
+ * clears torch selection and requests service shutdown; off-writes are best-effort cleanup.
  */
 @AndroidEntryPoint
 class FlashLightService : Service() {

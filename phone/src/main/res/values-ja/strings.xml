@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">ウォッチで起動中</string>
 
     <string name="snackbar_watch_control_available">時計からアプリを操作できます</string>
+    <string name="show_signal_page">信号を表示</string>
+    <string name="back_to_controls">操作画面に戻る</string>
 </resources>

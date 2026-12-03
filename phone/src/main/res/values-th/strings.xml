@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">กำลังเริ่มบนสมาร์ทวอทช์</string>
 
     <string name="snackbar_watch_control_available">คุณควบคุมแอปจากนาฬิกาได้</string>
+    <string name="show_signal_page">แสดงสัญญาณ</string>
+    <string name="back_to_controls">กลับไปที่หน้าควบคุม</string>
 </resources>

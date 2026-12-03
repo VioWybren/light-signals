@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -32,6 +33,9 @@ import nodomain.greensnowapps.lightsignals.core.signal.SignalColorPalette
  *
  * Hoists encoded drag values and drag completion; the caller decides when to persist and
  * synchronize.
+ * Maps historical encoded colours to the current thumb position without rewriting settings.
+ * Dragging returns the current encoding with shared anchor snapping; the parent keeps its draft
+ * and decides when a remote command is sent. The gradient follows the slider's layout direction.
  *
  * @param progress Encoded shared palette position shown by the custom-colour slider.
  * @param onProgressChanged Hoisted callback receiving an encoded shared palette position while
@@ -57,12 +61,19 @@ fun WearColorPicker(
     }
 
     val sliderProgress = remember(progress) { SignalColorPalette.toSliderProgress(progress) }
+    val sliderState = remember {
+        SliderState(
+            value = sliderProgress,
+            trackRange = 0f..SignalColorPalette.MAX_SLIDER_PROGRESS.toFloat(),
+        )
+    }
+    // Keep restored drafts and incoming companion updates as the source of the thumb position.
+    sliderState.value = sliderProgress
 
     Slider(
-        value = sliderProgress,
+        state = sliderState,
         onValueChange = { onProgressChanged(SignalColorPalette.fromSliderProgress(it)) },
         onValueChangeFinished = onValueChangeFinished,
-        valueRange = 0f..SignalColorPalette.MAX_SLIDER_PROGRESS.toFloat(),
         modifier = Modifier
             .semantics { contentDescription = colorLabel }
             .fillMaxWidth()

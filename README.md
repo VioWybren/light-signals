@@ -1,112 +1,74 @@
 # Light Signals
 
-Light Signals displays steady light, blinking patterns and SOS on an Android phone or
-Wear OS watch. The watch can work on its own or control the companion phone's screen,
-flashlight and sound.
-
-## Release status
-
-**v5.0.0 is unreleased.** Both apps use the same display version and separate upload codes:
-
-| Module | Version name | Version code |
-| --- | --- | ---: |
-| `phone` | `v5.0.0` | 375001 |
-| `watch` | `v5.0.0` | 375000 |
-
-These values come from root [gradle.properties](gradle.properties). They describe the source
-configuration, not a published Play release. See [VERSIONING.md](VERSIONING.md) and
-[CHANGELOG.md](CHANGELOG.md).
+Light Signals shows steady light, Blink and SOS signals on an Android phone or Wear OS watch.
+The watch can work on its own or control the phone's screen, flashlight and sound.
 
 ## Features
 
-- Steady screen light, adjustable blinking and a repeating SOS pattern.
-- A shared phone/watch color palette with white at the end of the slider.
-- Phone flashlight control without requesting camera permission.
-- Optional signal sounds and watch media-volume controls.
-- Companion launch, connection and reconnection through the Wearable Data Layer.
-- Watch control while the phone is locked, subject to Android and device restrictions.
-- A phone Quick Settings tile that opens Light Signals controls.
-- Version labels in both apps, refreshed launcher/splash artwork and localized controls.
+- Red, green and custom-color screen signals, with white at the end of the color slider.
+- Adjustable Blink timing and a repeating SOS pattern.
+- Phone flashlight control without a camera-permission request.
+- Optional sounds, watch volume controls and adjustable watch Signal brightness.
+- Phone/watch connection and automatic recovery after temporary interruptions.
+- A phone Quick Settings tile that opens Controls.
+- Adaptive phone controls without scrolling, page arrows and automatic fullscreen Signal mode.
 
-Phone controls remain available while linked. Their local changes are not continuously sent
-to the watch. A later watch action applies the watch's complete signal configuration to the
-phone; reconnecting imports the phone's current configuration. See
-[ARCHITECTURE.md](ARCHITECTURE.md#phone-and-watch-communication) for the full contract.
+The phone stays usable while a watch is connected. Phone edits stay local. Each watch action
+can apply the watch's full configuration to the phone; reconnecting reads the phone's current
+settings. See [Architecture](ARCHITECTURE.md#phone-and-watch-communication).
 
-## Modules and requirements
+## Current versions
 
-| Module | Purpose | Minimum Android API | Compile / target API |
-| --- | --- | ---: | ---: |
-| `core` | Shared Kotlin/JVM signal logic and communication codecs | Not an Android app | Not applicable |
-| `phone` | Android phone application | 24 | 37 |
-| `watch` | Wear OS application | 30 | 37 |
+The released baseline is **v5.0.0**. The next release is configured as **v5.1.0**, including
+the adaptive UI and Android 7 rotation fix. It has not been published. The development
+suffix remains **adaptive.3**.
 
-`phone` and `watch` each depend on `core`. They produce separate apps and can be built and
-uploaded independently. `test-support` and `instrumentation-support` are shared source
-directories, not additional Gradle modules.
+| Module | Base version | Version code |
+| --- | --- | ---: |
+| `phone` | `v5.1.0` | 375101 |
+| `watch` | `v5.1.0` | 375100 |
 
-The checked-in toolchain is:
+These values come from [gradle.properties](gradle.properties). Development builds append
+the checkpoint and build type, for example `v5.1.0-adaptive.3-uitest`. The table describes
+the prepared release metadata. See [Versioning](VERSIONING.md) and [Changelog](CHANGELOG.md).
 
-| Tool | Version |
-| --- | --- |
-| Gradle wrapper | 9.9.1 |
-| Android Gradle Plugin | 9.5.1 |
-| Kotlin | 2.4.21 |
-| Gradle daemon JDK | JetBrains JDK 21, selected by daemon JVM criteria |
-| Java / Kotlin bytecode target | 17 |
+## Project structure
 
-Use Android Studio compatible with the configured Android Gradle Plugin and a JDK 21 build
-environment. Install Android SDK Platform 37, Build Tools 37.0.0 and Platform-Tools. The
-command-line SDK package ID used by CI is `platforms;android-37.0`.
+| Module | Purpose | Minimum API | Compile API | Target API |
+| --- | --- | ---: | ---: | ---: |
+| `core` | Shared Kotlin/JVM palette, SOS timing and message formats | — | — | — |
+| `phone` | Android phone app | 24 | 37.2 | 37 |
+| `watch` | Wear OS app | 30 | 37.2 | 37 |
 
-Companion control needs Google Play services, an available Wearable connection and matching
-phone/watch app IDs and signing certificates. Screen signals do not require flashlight hardware.
+Both apps depend on `core`. They build and upload separately. `test-support` and
+`instrumentation-support` provide shared test sources; they are not Gradle modules.
 
 ## Build and run
 
+Use JDK 21 and Android Studio compatible with the configured Android Gradle Plugin.
+The project uses Gradle 9.9.3, AGP 9.5.3 and Kotlin 2.4.21. Setup details and SDK packages
+are in [Development](DEVELOPMENT.md#setup).
+
 1. Open the repository root in Android Studio and sync Gradle.
-2. Set the local SDK location through Android Studio or an ignored `local.properties` file,
-   for example `sdk.dir=C:/path/to/Android/Sdk`.
-3. Let Gradle download the configured toolchain and any uncached dependencies.
+2. Select `uitest` for the app modules in **Build Variants**.
+3. Select `phone` or `watch`, choose its device, and click **Run**.
 
-Run commands from the repository root in PowerShell:
-
-```powershell
-.\gradlew.bat :phone:assembleDebug :watch:assembleDebug
-```
-
-Debug APKs are written to `phone/build/outputs/apk/debug/` and
-`watch/build/outputs/apk/debug/`. To build one app, request only its task; Gradle builds its
-`core` dependency as needed.
-
-For isolated device testing:
+To build both isolated test apps from PowerShell at the repository root:
 
 ```powershell
 .\gradlew.bat :phone:assembleUitest :watch:assembleUitest
 ```
 
-In Android Studio, select `uitest` for both modules in **Build Variants**, select the module
-and device, then use **Run**. Both apps appear as **Light Signals Tests** and use
-`nodomain.greensnowapps.lightsignals.uitest`, with separate data from the regular app.
-Use the test apps together; mixing a regular app with a test app does not form a companion pair.
+Both apps appear as **Light Signals Dev**. Their `.uitest` package keeps data separate from
+the regular app. Companion checks need matching phone/watch app IDs and signing certificates;
+use both apps from the same local setup or CI run. Pairing also needs Google Play services
+and an available Wearable connection.
 
-The `debug` and `release` variants use `nodomain.greensnowapps.lightsignals`. Use `uitest`
-when keeping an existing Play installation intact. See [TESTING.md](TESTING.md) for automated
-tests and optimized `releasecheck` builds.
+Use `uitest` for daily work and `releasecheck` for optimized checks. Switching between them
+replaces the same Dev app. All four build types share the production Kotlin sources. See
+[Build variants](DEVELOPMENT.md#build-variants).
 
-## Permissions and lifecycle
-
-- Flashlight control uses `CameraManager.setTorchMode`; the app does not declare or request
-  camera permission, open a camera, take photos or record video.
-- Android 13+ notification permission is optional. Denial does not block flashlight controls.
-- Active phone LED work uses a foreground service, with the special-use type on Android 14+.
-  Notification visibility still follows the user's notification settings.
-- Blinking and SOS hold a partial CPU wake lock during the LED session and final cleanup.
-  They can continue with the display off; this does not bypass every Doze or manufacturer limit.
-- Watch screen and sound work follow foreground ownership. Leaving the signal page restores
-  its brightness; leaving the app stops local signaling.
-
-## Testing and release builds
+## Checks
 
 Run all local JVM tests:
 
@@ -114,38 +76,34 @@ Run all local JVM tests:
 .\gradlew.bat :core:test :phone:testDebugUnitTest :watch:testDebugUnitTest
 ```
 
-For daily work, run the affected module or test class first. Reserve R8 builds and the full
-device matrix for changes that need them. [TESTING.md](TESTING.md) lists commands, recorded
-results and remaining coverage gaps, including final v5 artifact and real upgrade verification.
+During development, run the affected module or test class first. [Testing](TESTING.md)
+contains device commands, recorded results and remaining coverage. Focused v5.0.0-adaptive.3 phone
+checks passed on Android 7, API 34/35, an API 37 foldable and an API 37.2 emulator. The guide
+records their exact scope; these results do not establish complete device compatibility.
 
-Release and `releasecheck` variants enable R8 code/resource optimization. Targeted Protobuf
-keep rules are in each app's `src/main/keepRules/` directory. UI control icons use XML vectors;
-see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution.
+[GitHub Actions](.github/workflows/verify.yml) runs JVM tests and lint on pull requests.
+Full APK builds and optimized release checks are manual workflow modes. CI does not run
+device tests or publish to Google Play. See [CI](CI.md).
 
-Release signing and Play uploads are manual. A plain `bundleRelease` build does not apply a
-production signing configuration. See [GIT_WORKFLOW.md](GIT_WORKFLOW.md#release-workflow).
+## Permissions and background behavior
 
-## Development and CI
+- The flashlight uses the camera service without opening a camera or requesting camera permission.
+- Notification permission is optional on Android 13 and later. Denial does not block LED controls.
+- A foreground service owns phone LED output. Blink/SOS holds a partial CPU wake lock through
+  cleanup so timing can continue with the display off, subject to device restrictions.
+- Watch screen and sound work stop when the app leaves the foreground. Leaving Signal restores
+  the previous watch brightness.
 
-Develop on short branches from `develop`, review through a pull request, and merge an approved
-release into `master`. Android Studio can handle editing, testing, commits and pushes.
-See [GIT_WORKFLOW.md](GIT_WORKFLOW.md).
-
-GitHub migration is prepared in [MIGRATION_TO_GITHUB.md](MIGRATION_TO_GITHUB.md). Keep
-`master` and `develop`, copy all intended branches/tags, and keep Bitbucket as a fallback until
-remote references and the first GitHub CI run are verified.
-
-[GitHub Actions](.github/workflows/verify.yml) runs JVM/lint checks on pull requests. Longer
-APK and optimized release builds are manual. Production signing and Play uploads remain manual;
-CI needs no signing keys. See [CI.md](CI.md) for modes, reports and migration status.
+Production signing and Play uploads remain manual. A plain release bundle has no production
+signing configuration. See [Release workflow](GIT_WORKFLOW.md#release-workflow).
 
 ## Documentation
 
-- [Architecture](ARCHITECTURE.md): module boundaries, state, lifecycle and communication.
-- [Testing](TESTING.md): fast checks, device tests, release checks and evidence limits.
-- [Versioning](VERSIONING.md): the shared name and separate upload codes.
-- [Changelog](CHANGELOG.md): consolidated unreleased v5.0.0 changes.
-- [CI](CI.md) and [Git workflow](GIT_WORKFLOW.md): the current manual process.
-
-KDoc covers named declarations and constructor properties in production and test sources.
-Keep documentation aligned with code when changing behavior.
+- [Development](DEVELOPMENT.md): setup, build variants and daily checks.
+- [Architecture](ARCHITECTURE.md): state, lifecycle, adaptive layout and communication.
+- [Testing](TESTING.md): automated/manual checks, results and coverage gaps.
+- [Versioning](VERSIONING.md): feature checkpoints and upload codes.
+- [CI](CI.md): triggers, workflow modes and artifacts.
+- [Git workflow](GIT_WORKFLOW.md): manual branches, commits and release preparation.
+- [Changelog](CHANGELOG.md): released and unreleased changes.
+- [Third-party notices](THIRD_PARTY_NOTICES.md): bundled icon attribution.

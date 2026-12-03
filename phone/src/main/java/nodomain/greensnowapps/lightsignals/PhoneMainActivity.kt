@@ -4,21 +4,25 @@ import android.Manifest
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.core.app.ActivityCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import dagger.hilt.android.AndroidEntryPoint
 import nodomain.greensnowapps.lightsignals.ui.screens.PhoneScreenHost
 import nodomain.greensnowapps.lightsignals.ui.theme.LightSignalNewTheme
@@ -40,6 +44,18 @@ import nodomain.greensnowapps.lightsignals.utils.PermissionUtils
  */
 @AndroidEntryPoint
 class PhoneMainActivity : ComponentActivity() {
+    /**
+     * Main-thread window mode last reported by the pager. A recreated Activity starts with
+     * Controls styling until the restored pager reports its selection; this is not a setting.
+     */
+    private var signalPageVisible = false
+
+    /**
+     * Last detected presence of tappable navigation buttons, retained while immersive mode
+     * hides their insets. Older Android versions begin with a conservative button assumption.
+     */
+    private var hasNavigationButtons = Build.VERSION.SDK_INT < 29
+
     /**
      * Activity-scoped owner of phone control state, navigation events and companion
      * operations.
@@ -96,17 +112,75 @@ class PhoneMainActivity : ComponentActivity() {
         splashScreen.setKeepOnScreenCondition { !controlsReady.value }
         Log.d(TAG, "Light Signals ${BuildConfig.VERSION_NAME} (versionCode=${BuildConfig.VERSION_CODE})")
         notificationPermissionRequested = savedInstanceState?.getBoolean(NOTIFICATIONS_REQUESTED) ?: false
-        enableEdgeToEdge()
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        configureEdgeToEdgeWindow()
         handleControlsIntent(intent)
         setContent {
             LightSignalNewTheme {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    PhoneScreenHost()
+                    PhoneScreenHost(onSignalPageChanged = ::setSignalPageVisible)
                 }
             }
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    /**
+     * Uses versioned window themes for bar backgrounds/cutouts. Light-theme Controls
+     * pairs dark navigation icons with a translucent light backing; dark mode retains
+     * Android's contrast scrim. Android 15+ enforces edge-to-edge for this target SDK.
+     *
+     * The generic edge-to-edge helpers retain deprecated Window colour setters and the
+     * SHORT_EDGES assignment in optimized APKs. Legacy theme qualifiers supply equivalent
+     * styling on older Android versions without those executable calls.
+     */
+    private fun configureEdgeToEdgeWindow() {
+        if (Build.VERSION.SDK_INT < 35) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+        }
+        val darkIcons = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK !=
+            Configuration.UI_MODE_NIGHT_YES
+        val decor = window.decorView
+        val controller = WindowCompat.getInsetsController(window, decor)
+        controller.isAppearanceLightStatusBars = darkIcons
+        updateNavigationAppearance(ViewCompat.getRootWindowInsets(decor))
+
+        // Observe the content root, leaving DecorView's system-bar handling intact.
+        // Return the insets unchanged so Compose can still protect its controls.
+        val content = checkNotNull(decor.findViewById<View>(android.R.id.content))
+        ViewCompat.setOnApplyWindowInsetsListener(content) { _, insets ->
+            updateNavigationAppearance(ViewCompat.getRootWindowInsets(decor) ?: insets)
+            insets
+        }
+        content.requestApplyInsets()
+    }
+
+    /**
+     * Updates navigation icon contrast for the current theme, page and navigation style.
+     *
+     * Call on Main. Refreshes the button/gesture classification only when usable insets are
+     * available, preserving the previous classification while older systems hide the bars.
+     * Light Controls uses dark icons and its own translucent button protection. Other cases
+     * retain platform contrast protection where supported. Does not show or hide system bars.
+     *
+     * @param insets Current root insets, or null before the window receives its first insets.
+     */
+    private fun updateNavigationAppearance(insets: WindowInsetsCompat?) {
+        // API 29 and older cannot supply visibility-independent tappable insets.
+        if (insets != null && (Build.VERSION.SDK_INT >= 30 ||
+                insets.isVisible(WindowInsetsCompat.Type.navigationBars()))) {
+            val tappable = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.tappableElement())
+            hasNavigationButtons = tappable.left > 0 || tappable.right > 0 || tappable.bottom > 0
+        }
+        val lightTheme = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK !=
+            Configuration.UI_MODE_NIGHT_YES
+        val lightControls = lightTheme && !signalPageVisible
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars =
+            lightTheme && (lightControls || !hasNavigationButtons)
+        if (Build.VERSION.SDK_INT >= 29) {
+            // Controls supplies its own translucent protection for light-theme buttons.
+            // Keep platform protection for dark mode, gestures and transient signal bars.
+            window.isNavigationBarContrastEnforced = !lightControls || !hasNavigationButtons
+        }
     }
 
     /**
@@ -132,6 +206,50 @@ class PhoneMainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.onHostResumed()
+        applySystemBarVisibility()
+    }
+
+    /**
+     * Reapplies the selected page's system-bar mode when this window regains focus.
+     *
+     * @param hasFocus Whether Android has returned input focus to this Activity's window.
+     */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applySystemBarVisibility()
+    }
+
+    /**
+     * Applies a pager selection change to the Activity-owned window on Main.
+     *
+     * Repeated reports of the same page do nothing, so recomposition does not interrupt a
+     * transient bar reveal. Resume and window-focus callbacks separately restore window mode.
+     *
+     * @param visible True for Signal's immersive window, or false for visible bars on Controls.
+     */
+    private fun setSignalPageVisible(visible: Boolean) {
+        if (signalPageVisible == visible) return
+        signalPageVisible = visible
+        applySystemBarVisibility()
+    }
+
+    /**
+     * Shows system bars on Controls or requests immersive Signal mode with swipe-to-reveal.
+     *
+     * Call on Main after page, resume or window-focus changes. Android owns the transient
+     * reveal timeout. The inset listener updates appearance only and does not call this method,
+     * allowing a user-revealed bar to remain visible for its normal timeout.
+     */
+    private fun applySystemBarVisibility() {
+        updateNavigationAppearance(ViewCompat.getRootWindowInsets(window.decorView))
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        if (signalPageVisible) {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
     }
 
     /**

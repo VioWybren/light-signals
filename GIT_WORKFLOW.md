@@ -4,12 +4,14 @@ The phone, watch and shared core use one repository. Run commands from its root 
 one line at a time. Android Studio's branch, commit, push and test actions are equally suitable.
 If a command fails, inspect the result before continuing.
 
-Follow [MIGRATION_TO_GITHUB.md](MIGRATION_TO_GITHUB.md) once to copy the repository and
-make `origin` point to GitHub. The daily commands below assume that remote change is complete.
-Until then, `origin` still means Bitbucket; do not confuse the two destinations.
+GitHub migration is complete; the daily workflow uses GitHub as `origin` and retains Bitbucket
+as a backup. [MIGRATION_TO_GITHUB.md](MIGRATION_TO_GITHUB.md) is the historical procedure,
+not an instruction to change the current remotes again.
 
 Quick JVM/lint checks run on GitHub pull requests. Full APK/test builds and optimized release
-checks are manual; see [CI.md](CI.md). The first GitHub run is pending until migration setup.
+checks are manual; see [CI.md](CI.md). The maintainer confirmed green quick/full/release
+checks for the Android 7/documentation PR merged into `develop` at `83d4a29`. The prepared
+v5.1.0 metadata needs verification on its committed release source.
 
 ## Branches and checkpoints
 
@@ -21,8 +23,10 @@ checks are manual; see [CI.md](CI.md). The first GitHub run is pending until mig
 | `hotfix/...` | Urgent production correction started from `master` |
 | `v5.0.0` and later release tags | Fixed references to the exact approved release-build commits |
 
-The current target is **v5.0.0**, still unreleased. The initial develop checkpoint is already
-complete; do not repeat the old v4.0.0 first-commit procedure.
+The released baseline is **v5.0.0**, as recorded in [CHANGELOG.md](CHANGELOG.md).
+The adaptive UI, Android 7 rotation fix and documentation are integrated into `develop`
+at `83d4a29`. Version **v5.1.0** is being prepared on `develop`; `master` receives the
+reviewed release through a `develop` → `master` pull request.
 
 ```text
 task branch → develop → master → release tag → manual Play publishing
@@ -34,6 +38,14 @@ hotfix from master → master → back into develop
   content is uploaded.
 - **Merge** when the task is complete, reviewed and appropriately verified.
 - **Tag** the exact approved release-build commit. A tag or push does not publish the app.
+
+For this feature, root `featureVersionSuffix=adaptive.3` identifies the test checkpoint in
+both apps. Increase its final number before handing over a changed application checkpoint;
+documentation-only edits can retain it after code-equivalence review. Keep related
+experiments on one task branch until review and merge. Existing tested APKs keep their
+original versions and hashes after a source version change. Record the full build version,
+variant, APK hash and test results with each handoff. Keep Git commits, pushes and merges
+manual. See [VERSIONING.md](VERSIONING.md#feature-checkpoints).
 
 Use GitHub pull requests with **Merge commit** as the normal merge method. Keep `develop`
 and `master` open. Do not squash release merges between those long-lived branches.
@@ -72,21 +84,27 @@ a matching phone/watch check. A Markdown-only edit needs a diff/link review, not
 
 ## 3. Review, stage and commit
 
-For this documentation task:
+For a documentation-only task, review both the guides and inline Kotlin comments:
 
 ```powershell
 git status --short
 git diff --stat
 git diff
-git add -- README.md CHANGELOG.md ARCHITECTURE.md TESTING.md VERSIONING.md CI.md GIT_WORKFLOW.md
+git add -- README.md CHANGELOG.md ARCHITECTURE.md DEVELOPMENT.md TESTING.md VERSIONING.md CI.md GIT_WORKFLOW.md
+git add -- MIGRATION_TO_GITHUB.md PERMISSION_EXPERIMENT.md
+git add -- core/src phone/src watch/src test-support/src instrumentation-support/src
 git diff --cached --stat
 git diff --cached --check
 git diff --cached
-git commit -m "docs: refresh v5.0.0 guides and release status"
+git commit -m "docs: finalize application and adaptive UI documentation"
 git show --stat --oneline HEAD
 ```
 
-Stage the actual paths for other tasks. `git diff` shows unstaged tracked edits;
+The source-directory staging line includes every pending edit under those paths, including
+behavior or test changes already on a fix branch. Use Android Studio's file/hunk selection or
+explicit file paths if they belong in separate commits, and describe the complete selected
+change in the message. Stage only the paths that actually belong to the current task.
+`git diff` shows unstaged tracked edits;
 `git diff --cached` shows the exact next commit, including staged new files. Press `q` to exit
 Git's pager. Review untracked files listed by status before adding them.
 
@@ -154,8 +172,9 @@ separate GitHub action. Keep long-lived branches and release tags.
 ### Prepare the release
 
 1. Complete the intended work on `develop`, including any production hotfixes from `master`.
-2. Check `appVersionName=v5.0.0`, phone code `375001` and watch code `375000` against Play
-   upload history. Follow [VERSIONING.md](VERSIONING.md).
+2. Review and commit the selected release metadata on `develop`: `v5.1.0`, phone `375101`,
+   watch `375100`. Push it with the supporting documentation before the release PR.
+   Check upload-code eligibility against Play history; see [VERSIONING.md](VERSIONING.md).
 3. Keep the consolidated changelog entry under **Unreleased** until actual publication.
 4. Run the release checks and device/upgrade checks in [TESTING.md](TESTING.md). Record actual
    results and remaining gaps; planned or assumed checks are not passed tests.
@@ -173,8 +192,8 @@ git rev-parse HEAD
 ```
 
 Confirm that this is the source used for final validation. If a merge changes source, test the
-affected result before signing. Run the manual `release` mode from the approved commit when the workflow is enabled.
-While CI is unavailable, retain the local verification record.
+affected result before signing. Run manual `release` CI for the approved master commit.
+If CI is unavailable, record that gap and retain the local verification record.
 
 ### Sign, tag and publish manually
 
@@ -186,20 +205,22 @@ Check the final artifacts' package, version/code, signature and release manifest
 hashes and matching R8 mapping files. Play internal testing can verify the actual delivered
 update before production rollout; `.uitest` apps cannot prove a production upgrade.
 
-After approving the release-build commit, check that the tag does not already exist, then
-create it on that commit:
+After approving the release-build commit, check that its release tag does not already exist,
+then create `v5.1.0` on that exact commit after the candidate is approved. Do not recreate
+or move the published `v5.0.0` tag.
 
 ```powershell
-git tag --list v5.0.0
-git ls-remote --tags origin refs/tags/v5.0.0
+git tag --list v5.1.0
+git ls-remote --tags origin refs/tags/v5.1.0
 ```
 
-Continue only if neither command finds an existing `v5.0.0` tag and HEAD is the approved build commit:
+Continue only if neither command finds an existing tag for the approved next version and
+HEAD is the approved build commit:
 
 ```powershell
-git tag -a v5.0.0 -m "Light Signals v5.0.0"
-git show --no-patch v5.0.0
-git push origin v5.0.0
+git tag -a v5.1.0 -m "Light Signals v5.1.0"
+git show --no-patch v5.1.0
+git push origin v5.1.0
 ```
 
 Upload the signed artifacts to the intended Play track, validate delivery and promote manually.

@@ -15,12 +15,15 @@ import javax.inject.Singleton
 private const val MAX_STREAMS = 3
 
 /**
- * Lazily loads phone signal samples and manages one tracked stream with throttled requests.
+ * Loads phone signal samples and manages one tracked stream with throttled requests.
  *
  * A monitor serializes public playback methods and load callbacks. The pool allows multiple
  * native streams, but each normal play request stops the tracked previous stream. Pending
  * unloaded samples are coalesced by sample ID. Stop retains loaded resources; release frees the
  * pool and allows later lazy initialization.
+ * Construction initializes the first pool and queues sample loading. A failed load discards
+ * its pending request without retrying the load; recreating the pool loads its samples again.
+ * Pool construction and direct platform-call exceptions are not caught by this wrapper.
  *
  * @property context Application context used to access platform services without retaining an
  *     Activity.
@@ -78,7 +81,8 @@ class PhoneSoundPoolPlayer @Inject constructor(
      *
      * May be called from any thread. Queues asynchronous raw-sample loading and handles only
      * callbacks belonging to the current pool. A successful pending load can play once;
-     * callbacks from a released or replaced pool are ignored.
+     * callbacks from a released or replaced pool are ignored. A failed load clears its pending
+     * request and leaves the sample unready; there is no automatic reload in this callback.
      */
     fun initSoundPool() = synchronized(lock) {
         if (soundPool != null) return@synchronized
@@ -115,6 +119,7 @@ class PhoneSoundPoolPlayer @Inject constructor(
      * Lazily initializes resources, plays loaded samples or adds an unloaded sample to the
      * pending set. Repeated pending requests for one sample are coalesced. Returns before
      * asynchronous loading or one-shot playback completes.
+     * Zero does not stop an existing stream; callers use [stopAll] when changing to silence.
      *
      * @param resId Logical sample number 1..3, distinct from an Android raw resource ID.
      */

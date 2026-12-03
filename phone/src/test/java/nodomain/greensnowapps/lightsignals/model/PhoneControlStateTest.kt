@@ -18,7 +18,8 @@ class PhoneControlStateTest {
     }
 
     /**
-     * Verifies that previous torch selection never restarts hardware or its saved modes.
+     * Checks saved torch, Blink and SOS flags restore off while sound and page selections remain.
+     * The decoder itself has no service or hardware side effects.
      */
     @Test fun previousTorchSelectionNeverRestartsHardwareOrItsSavedModes() {
         val state = PhoneControlState.fromPreferences(preferencesOf(

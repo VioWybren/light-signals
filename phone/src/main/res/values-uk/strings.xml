@@ -39,4 +39,6 @@
     <string name="circular_indicator_text">Запуск на годиннику</string>
 
     <string name="snackbar_watch_control_available">Можете керувати застосунком з годинника</string>
+    <string name="show_signal_page">Показати сигнал</string>
+    <string name="back_to_controls">Назад до керування</string>
 </resources>

@@ -2,28 +2,66 @@
 
 ## Current release configuration
 
-The upcoming release is **v5.0.0**, still **Unreleased**. Root
-[gradle.properties](gradle.properties) defines:
+The released baseline is **v5.0.0**. The adaptive UI, Android 7 fix and documentation are
+merged into `develop` at `83d4a29`. The next release is prepared as **v5.1.0** and has not
+been published. Root [gradle.properties](gradle.properties) now defines:
 
 ```properties
-appVersionName=v5.0.0
-phoneVersionCode=375001
-watchVersionCode=375000
+appVersionName=v5.1.0
+phoneVersionCode=375101
+watchVersionCode=375100
 ```
 
 | Module | `versionName` property | `versionCode` property | Current code |
 | --- | --- | --- | ---: |
-| `phone` | `appVersionName` | `phoneVersionCode` | 375001 |
-| `watch` | `appVersionName` | `watchVersionCode` | 375000 |
+| `phone` | `appVersionName` | `phoneVersionCode` | 375101 |
+| `watch` | `appVersionName` | `watchVersionCode` | 375100 |
 
-Both modules read these properties in `defaultConfig`. The values also apply to `debug`,
-`uitest` and `releasecheck`; test variants change the application ID, not the version values.
-`core` is a library and has no Android upload code.
+Both modules read these properties in `defaultConfig`. Development builds append the feature
+checkpoint and build type to the display name; upload codes are unchanged. `release` keeps
+the base version name. `core` is a library and has no Android upload code.
+
+## Feature checkpoints
+
+Use one task branch and one numbered feature checkpoint, rather than separate project copies
+or new variants for each UI experiment. The current root property is:
+
+```properties
+featureVersionSuffix=adaptive.3
+```
+
+| Variant | Current version name | Installed app |
+| --- | --- | --- |
+| `uitest` | `v5.1.0-adaptive.3-uitest` | Light Signals Dev, `.uitest` package |
+| `releasecheck` | `v5.1.0-adaptive.3-releasecheck` | Replaces the same Dev app, optimized |
+| `debug` | `v5.1.0-adaptive.3-debug` | Regular package, as before |
+| `release` | `v5.1.0` | Production package |
+
+Use `uitest` for daily Studio runs and `releasecheck` for optimized verification. Both phone
+and watch must use the matching variant for companion checks. Their existing version labels
+and startup logs include the complete build name. The development launcher label is
+**Light Signals Dev**. `uitest` and `releasecheck` intentionally share one installation/data
+set on each device, so switching between them replaces that Dev app.
+
+Increment the property to `adaptive.4`, `adaptive.5`, etc. before handing over a new tested
+checkpoint. Keep one current handoff APK per module/variant, named with that full version.
+Record its hash, actual test results and the source checkpoint the maintainer commits.
+Older APKs and reports are historical evidence, not alternative current versions.
+Use a new feature name with checkpoint `.1` when starting a different feature branch.
+Documentation-only edits can retain the checkpoint when review confirms that executable code,
+resources and configuration are unchanged. Keep the tested APK hash and original runtime
+results, and record that text-only review separately rather than claiming a new device run.
+
+The prefix `v5.1.0` now identifies the prepared release. Existing tested APKs retain their
+original `v5.0.0-adaptive.3` names, codes and hashes; changing source metadata does not
+rebuild or retest them. The `release` build has no feature suffix. Package IDs, stored
+settings, signing configuration and communication are unchanged by this version update.
 
 ## Name and upload codes
 
-- `versionName` is the user-facing product version. Use the same `vmajor.minor.patch` name
-  in both modules. UI labels and startup logs read generated `BuildConfig` values.
+- `versionName` is the user-facing product version. Use the same `vmajor.minor.patch` base
+  in both modules, with the shared feature suffix for development builds. UI labels and startup
+  logs read generated `BuildConfig` values.
 - `versionCode` is Android's integer update identifier. It is independent of the display name,
   target SDK and communication protocol.
 - Phone and watch are separate artifacts. Either can be built and uploaded independently;
@@ -35,9 +73,10 @@ Check every testing and production track, not only the current production releas
 allowed code is 2,100,000,000. See [Android versioning](https://developer.android.com/studio/publish/versioning)
 and [Wear OS packaging](https://developer.android.com/training/wearables/packaging).
 
-The current codes are greater than the earlier v4.0.0 candidate codes, 374001 and 374000.
-Only Play Console can confirm that 375001 and 375000 are still unused; the repository cannot
-establish the complete upload history.
+The selected v5.1.0 codes are phone `375101` and watch `375100`, replacing the released
+`375001` and `375000`. They are distinct and higher than this repository's previous values.
+Play Console's complete upload history remains the authority on whether codes were used
+on another track; the repository cannot establish that history.
 
 ## Preparing an upload
 

@@ -5,10 +5,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 
 /**
- * Builds a cold flow of distinct watch settings while initialized, foreground and explicitly
- * connected.
+ * Builds a cold flow of watch settings while initialized, foreground and explicitly linked
+ * through the legacy connection route.
  *
  * Collection suspends in the caller's coroutine; disabled gates stop state publication.
+ * Upstream flows remain collected while a gate is off. Re-enabling all gates emits the current
+ * settings again, even when the controls have not changed, so a resumed legacy link can publish
+ * a fresh DataItem. This helper does not add a distinct-value filter or send network requests.
  *
  * @param states Flow of complete watch control snapshots.
  * @param connected Flow indicating an explicitly enabled legacy phone connection.

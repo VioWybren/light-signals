@@ -114,6 +114,16 @@ private val KEY_LAST_PHONE_NODE = stringPreferencesKey("last_connected_phone_nod
  * lifetimes; queued preference writes use a separate scope. Reconnection imports the current
  * phone configuration.
  *
+ * User actions update local selections before phone acknowledgment. Commands are sent in order;
+ * an expired command, failed acknowledgment or full queue pauses delivery without undoing the
+ * visible choice. A successful state-bearing resume imports current phone settings before control
+ * resumes. Paused offline edits are not a queue to overwrite that phone baseline later.
+ *
+ * Explicit disconnect restores the standalone profile and disables automatic resume. A temporary
+ * radio loss or the final foreground owner's stop retains the remembered relationship instead.
+ * Preference IO failures are reported without rolling back in-memory selections; queued writes
+ * outlive foreground work and do not constitute confirmation of phone hardware output.
+ *
  * @property dataStore Preferences store used to read and persist settings.
  * @property stopSounds Stops watch playback when routing or foreground ownership changes.
  * @property newSessionScope Creates a Main-thread scope for the next foreground session.
@@ -309,7 +319,8 @@ class WearControlRepository internal constructor(
      */
     internal val manualPhoneConnection = _manualPhoneConnection.asStateFlow()
     /**
-     * Epoch time of the explicit legacy link request, or null while disabled.
+     * Creation time of the explicit legacy link request in epoch milliseconds, or null while
+     * disabled. It describes a local request, not peer acknowledgment.
      */
     internal var manualLinkStartedAt: Long? = null
         private set
@@ -463,8 +474,10 @@ class WearControlRepository internal constructor(
      */
     private var linkedPhone: LinkedPhone? = null
     /**
-     * Standalone settings backed up before phone import, with torch off; its presence suppresses
-     * standalone preference writes.
+     * In-memory standalone profile captured before phone import, always with torch off.
+     * Its presence suppresses standalone preference writes, so linked edits stay in separate
+     * saved-link records. Disconnect restores it; process death loses this object and the next
+     * session restores standalone preferences before negotiating the remembered link again.
      */
     private var standaloneBeforeImport: PhoneSignalState? = null
     /**
@@ -1464,7 +1477,8 @@ class WearControlRepository internal constructor(
      */
     private companion object {
         /**
-         * Maximum number of user actions buffered for a linked session.
+         * Capacity of each active-sender or pending-handoff queue. Overflow pauses active
+         * delivery or abandons the pending invitation; it does not grow an unbounded action log.
          */
         const val MAX_QUEUED_CONTROLS = 16
         /**

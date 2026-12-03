@@ -33,6 +33,11 @@ object WearLightSignalsAppModule {
     /**
      * Provides the application-scoped Preferences DataStore through Hilt.
      *
+     * Keeps the stable filename in this app ID's private storage. File corruption replaces
+     * the whole preferences record with empty values, including remembered-link records;
+     * repository defaults then apply. Ordinary IO failures use the separate safe read/write
+     * adapters. Foreground-session cleanup does not close this store.
+     *
      * @param appContext Application context that owns the preferences file.
      * @return The application-scoped Preferences DataStore.
      */

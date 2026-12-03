@@ -95,6 +95,11 @@ private const val MAX_SLIDER_PROGRESS = 1000f
  *
  * Collects ViewModel state with the lifecycle, delegates control actions to the supplied
  * ViewModels and hoists signal-page navigation through onNext.
+ * The colour slider previews locally and sends its committed value on release. The interval
+ * slider applies each bounded step to the repository immediately. Torch clicks require both a
+ * selected phone connection and companion availability; discovery alone does not enable output.
+ * Phone connection failures appear through the existing confirmation dialogs. Opening sound
+ * settings replaces the controls content until the selector is closed.
  *
  * @param viewModel ViewModel supplying observable signal state and handling control events.
  * @param soundViewModel ViewModel that owns sound selection and selector visibility.

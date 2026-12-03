@@ -66,7 +66,7 @@ or hardware behavior.
 ### Choose the correct apps
 
 Select **uitest** for both app modules in Android Studio's **Build Variants** window. Both
-install as **Light Signals Tests**, using `nodomain.greensnowapps.lightsignals.uitest` and
+install as **Light Signals Dev**, using `nodomain.greensnowapps.lightsignals.uitest` and
 separate data from the regular app. Run the phone module on the phone and watch module on
 the watch. Keep regular Light Signals apps closed during paired checks.
 
@@ -108,7 +108,9 @@ the app's Wearable connection.
 
 | Suite | Covers | Prerequisites / limits |
 | --- | --- | --- |
-| `PhoneAndroidBehaviorTest` | Permission absence, optional notifications, real foreground service, recorded LED phases, wake locks, recreation and cleanup | Uses a recording torch and matching availability binding; suitable for emulators |
+| `PhoneAndroidBehaviorTest` | Permission absence, optional notifications, real foreground service, recorded LED phases, wake locks, recreation, keyboard/page navigation, sound-menu anchoring and cleanup | Uses a recording torch and matching availability binding; suitable for emulators |
+| `PhoneControlsAdaptiveLayoutTest` | Non-scrolling controls, original left/right button columns, equal square selectors, 48dp targets, non-overlap, live composition resizing and 2x fonts | Phone emulator; overrides only the test composition, not global display/font settings |
+| `PhoneSliderDraftStateTest` | Independent slider drafts survive saved-state restoration while new repository values still replace them | Composition restoration only; does not simulate service/process restart |
 | `PhoneTorchHardwareTest` | Actual CameraManager torch callbacks, steady/blink/SOS, screen-off operation and cleanup | Physical rear LED required; unsupported devices skip |
 | `PhoneWatchBackgroundBehaviorTest` | Real phone handoff handlers while stopped, state-read reconnect and cold initialization behind keyguard | Some cases require a matching watch app or secure keyguard; inspect skipped assumptions |
 | `WearAndroidLifecycleTest` | Foreground ownership, Home/resume, keep-screen-on, cached pages, brightness restoration and recreation | Wear device/emulator; tests restore prior media volume |
@@ -120,6 +122,134 @@ Emulator runs do not prove physical LED compatibility.
 Connected reports are under each app's `build/reports/androidTests/connected/` and
 `build/outputs/androidTest-results/connected/` directories. These suites do not claim complete
 process-death or OS service-restart coverage.
+
+### Focused adaptive phone controls checks
+
+Run the selector geometry tests and compile the phone UI/test sources without packaging or signing:
+
+```powershell
+.\gradlew.bat :phone:testDebugUnitTest --tests "*.PhoneControlsGeometryTest" :phone:compileUitestKotlin :phone:compileUitestAndroidTestKotlin
+```
+
+On an approved phone emulator, run the layout matrix and existing recreation regression:
+
+```powershell
+$env:ANDROID_SERIAL = 'emulator-5554'
+.\gradlew.bat :phone:connectedUitestAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=nodomain.greensnowapps.lightsignals.PhoneControlsAdaptiveLayoutTest,nodomain.greensnowapps.lightsignals.PhoneAndroidBehaviorTest#recreationPreservesScreenSelectionAndBlinkMode,nodomain.greensnowapps.lightsignals.PhoneAndroidBehaviorTest#soundMenuStaysAnchoredToItsControl"
+```
+
+The layout test uses 320x480, 393x700, 852x760, 800x320, 800x240, 320x308, 320x280 and 320x240 dp controls viewports at
+normal and 2x font scale. It verifies the Torch/SOS left column and Sound/Blink right column,
+matching side rows when torch is absent, classic 80x40dp phone pills inside 48dp touch targets,
+classic-width portrait sliders without moving the side controls,
+unfolded controls halfway between the window edges and colour column, separate top/bottom landscape sliders with larger circles and wider control-row spacing,
+measured selector geometry and target bounds, including
+selected SOS text after resizing and real touches near both edges of each slider and phone-toggle target. These composition overrides do not establish actual Activity
+fold/unfold, split-screen, system-inset or service continuity compliance; verify those separately
+on the app and record device state/settings before changing them.
+
+For slider draft restoration and explicit keyboard navigation, run these focused classes/methods
+with the same isolated `uitest` runner and emulator selection:
+
+- `PhoneSliderDraftStateTest`
+- `PhoneAndroidBehaviorTest#keyboardPageNavigationAndSystemBackPreserveTheCurrentPage`
+- `PhoneAndroidBehaviorTest#signalPageAndColourSurviveRotationInBothDirections`
+
+The rotation regression turns the actual display to landscape and back while Signal is open,
+checking the selected colour, page and immersive bars. It catches focus moving to a preloaded
+Controls slider on Android 7 and restores the prior display rotation and lock mode afterward.
+Before API 30, bar-visibility assertions use the requested legacy window flags because inset
+visibility is approximate; emulator screenshots also verify that system bars are actually hidden.
+
+The navigation check uses Tab, focus, Enter, Escape, Activity recreation on the signal page and
+system Back. Enter/Escape require focus inside the relevant Compose tree; opening Signal by
+touch alone does not guarantee that Escape will navigate. The in-app Back arrow and system
+Back remain available. Each Hilt lifecycle case should run in a fresh test process/data state, as provided
+by the configured Android Test Orchestrator. Direct `am instrument` reruns must isolate those
+cases explicitly; retained Blink preferences change what a subsequent toggle does.
+
+### Focused phone edge-to-edge checks
+
+Select the isolated phone emulator and run the real-window check on API 24 (minimum),
+API 34 (legacy window setup), and API 35 or later:
+
+```powershell
+$env:ANDROID_SERIAL = 'emulator-5570'
+.\gradlew.bat :phone:connectedUitestAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=nodomain.greensnowapps.lightsignals.PhoneAndroidBehaviorTest#edgeToEdgeKeepsControlsSafeAndSignalPageFullWindow"
+```
+
+Repeat with gesture and three-button navigation, light/dark system themes and a display cutout;
+include landscape and a large font setting. Restore the emulator's original settings afterward.
+The check measures actual system-bar/cutout insets, primary controls, sliders and header actions,
+checks platform-appropriate cutout mode and icon appearance, then opens the steady green signal and verifies its full-window bounds
+and colour before returning to controls. It also checks automatic system-bar hiding on the
+signal page, the requested transient-bar behavior and restoration on Controls. Actual edge-swipe
+reveal, automatic re-hiding and Home/resume fullscreen need separate emulator/manual actions;
+the instrumented method does not perform those gestures. The page dots must remain
+visible on both pages, above the Controls colour slider without overlapping it. The keyboard navigation
+case checks fullscreen again after Activity recreation and bar restoration after Escape/Back.
+These cases do not operate the torch or play audio.
+
+The phone window uses API-specific themes: legacy bar styling below Android 15, `always`
+cutout mode from API 30, and enforced edge-to-edge on API 35+. Its transparent API-35 window
+background avoids deriving an opaque navigation-bar colour from the platform theme.
+Light-mode Controls uses dark navigation icons over a 40% white translucent backing;
+dark mode retains the platform's dark contrast scrim and light icons. Status and gesture-bar
+icons follow the system theme. The navigation
+mode is identified from tappable insets, including side bars in landscape. App-owned controls consume
+safe insets; the signal background fills the window. Signal-page fullscreen is automatic,
+without a setting. Android owns edge-swipe reveal and its auto-hide timeout; returning to
+Controls restores the bars. Stable system-bar/cutout insets keep Controls and the signal
+Back action in place while bars hide or temporarily overlay the window. Light-mode Controls
+draws the backing only beneath visible tappable navigation bars, including side bars,
+replacing the platform's light contrast scrim. API 26-28 uses the equivalent legacy window
+colour. Dark mode, gesture navigation and the full-window signal colour have no added backing.
+The generic AndroidX edge-to-edge helpers
+retain deprecated Window colour setters in the optimized baseline, so this migration uses the
+versioned themes plus `WindowInsetsControllerCompat` instead. After changing this setup,
+inspect the optimized `releasecheck` DEX and compiled API-35 theme as well as running the UI
+check. Play Console must reassess a new uploaded release before its warnings can be confirmed cleared.
+
+Recorded **26 November 2026** on the Pixel 8 `LightSignals_API35` AVD: all four real-window
+cases passed (portrait/light with both navigation modes; landscape/dark with 2x fonts and a
+cutout, also with both navigation modes). The optimized APK passed direct portrait and
+large-font landscape controls/signal/back checks. Its dark three-button navigation scrim
+matched the pre-migration APK exactly. Optimized DEX inspection found zero deprecated
+status/navigation colour-setter calls and zero executable cutout-mode assignments.
+These checks used isolated debug-signed apps; Play Console reassessment and fresh
+pre-Android-15 runtime checks remain separate.
+
+Fullscreen/contrast checkpoint, **1 December 2026**, before `adaptive.1`: on
+`LightSignals_API35`, four real-window cases passed
+(light/dark three-button portrait, light three-button landscape at 2x fonts, and light
+gesture portrait). Keyboard/Enter/Escape/Back navigation and signal-page recreation passed;
+the adaptive layout check passed all 16 window/font combinations without scrolling.
+Direct emulator checks confirmed edge-swipe reveal, automatic re-hiding, bar restoration on
+Controls and fullscreen after Home/resume. Light-mode control bounds matched the baseline;
+the dark-mode navigation band matched its previous appearance. All 69 focused phone unit
+tests passed; release lint reported zero errors and the same 29 warnings. Emulator settings
+were restored. Samsung Android 16 appearance and older Android runtime checks remain manual.
+
+Feature checkpoint **`adaptive.1`**, **1 December 2026**: the phone APK and test APK built;
+the full development versions and retained production package/version/code were verified for
+both modules. The phone APK label is **Light Signals Dev**, and its menu shows
+`v5.0.0-adaptive.1-uitest`. Four real-window checks passed on `LightSignals_API35`: three-button
+portrait at 1x and 2x fonts, three-button landscape at 2x, and gesture portrait at 1x. They
+assert page-dot visibility on both pages and separation from the Controls colour slider.
+Visual inspection confirmed the 14dp Controls indicator row avoids title overlap at 2x fonts.
+Direct checks again passed edge reveal/auto-hide, Back restoration and Home/resume fullscreen.
+The final gesture attempt was rerun alone after the harness prematurely restored settings;
+it passed without a source change. Original emulator settings were restored afterward.
+Watch runtime and optimized APK checks were not repeated for this checkpoint.
+
+Feature checkpoint **`adaptive.2`**, **1 December 2026**: selected-page dots are filled white;
+other dots are outlined white with transparent centres. Both use thin dark edging for
+contrast over the photograph. Their 10dp footprints, spacing and positions are unchanged.
+The phone APK/test APK built, and development/production metadata was checked for both modules.
+Direct emulator checks passed Controls/Signal navigation, transient edge reveal/auto-hide
+and Home/resume fullscreen. The real-window case passed portrait and landscape at 2x fonts;
+described Controls bounds matched `adaptive.1`. Original emulator settings were restored.
+No JVM suites, watch runtime or optimized APK checks were repeated for this drawing change.
 
 ## Optimized release validation
 
@@ -171,14 +301,57 @@ production signing or an in-place Play upgrade.
 
 ## Recorded results
 
-Last documentation review: **17 November 2026**. These are retained results, not new tests
-run while preparing CI. Local Gradle 9.9.1 verification and the short optimized paired checks
-passed for **v5.0.0** on 16 November. Earlier automated Android and compatibility runs remain
-attributed to the preceding permission-free candidates.
+Last documentation review: **3 December 2026**. The results below retain the checkpoint,
+artifact identity and limits of each run. No device tests or builds were repeated for the
+documentation-only finalization.
+
+Release preparation now uses v5.1.0 with phone code `375101` and watch code `375100`.
+This changes source metadata only; the existing APKs and results below retain their
+original v5.0.0 versions, codes and hashes. Verify the newly built release separately.
+
+### Current phone checkpoint: adaptive.3
+
+The phone rotation fix followed `35e7dda` and was merged into `develop` at `83d4a29`. The optimized
+test app is **`v5.0.0-adaptive.3-releasecheck`**, with SHA-256:
+
+```text
+17ace3553c171a46ed60b1de5c570ce0369426517495d6ba9132ec3c6b7a5c94
+```
+
+It uses the isolated `.uitest` package and debug signing. Instrumented cases use the matching
+unoptimized `v5.0.0-adaptive.3-uitest` app and its test APK. All rows in the following table
+were recorded on **2 December 2026**; counts describe focused cases, not full suites.
+
+| Device / runtime | Passed checks | Limits |
+| --- | --- | --- |
+| Android 7 / API 24 emulator | Rotation regression, keyboard navigation and edge-to-edge cases; four optimized portrait/landscape layout cases at 1x/2x fonts; transient bars, Home/resume and Back; 27 phone repository unit tests | The previous rotation behavior was reproduced before the fix. Software checks do not prove physical LED or audio behavior. |
+| Android 7 tablet | User reported the tablet retest passed | Manual report; individual checklist items and the installed APK hash were not independently recorded. |
+| Pixel 8 / API 34 emulator | Eight instrumented cases, eight optimized 2x-font layout cases and four optimized fullscreen cases | Light/dark themes and gesture/three-button navigation; actual portrait/landscape windows. |
+| LightSignals_API35 emulator | Eight instrumented cases, eight optimized 2x-font layout cases and four optimized fullscreen cases | Same focused matrix as API 34; not a full app or paired-device suite. |
+| Pixel 10 Pro Fold emulator, configured API 37.0 | Ten optimized layout cases across folded/open windows, orientation, normal/2x fonts and dark mode; selected page/color/Blink/SOS continuity; focused keyboard checks; two fullscreen cases | The runtime's major API 37 was recorded; minor 37.0 comes from the AVD configuration. Mode selection continuity does not measure exact pulse timing or audio. |
+| Pixel 10 / API 37.2 emulator | Eight instrumented cases, eight optimized 2x-font layout cases and four optimized fullscreen cases | Runtime `ro.build.version.sdk_full=37.2` and 16,384-byte pages verified on x86_64. This does not cover every architecture or physical 16 KB device. |
+
+Emulator settings were restored after the checks. The watch app was not rebuilt and paired
+testing was not repeated for this phone-only fix. The preceding manual solo/paired check
+passed with **`v5.0.0-adaptive.2-releasecheck`** visible on both devices; its checklist and
+installed artifact hashes were not separately recorded.
+
+On 3 December 2026, the maintainer confirmed that the Android 7/documentation PR was
+merged with **quick**, **full** and **release** CI green. Local `develop` was verified at
+`83d4a2947e15733300b48a5e1c12852c7ff34b9c`. Exact CI run commit IDs/URLs were not
+independently fetched. The later v5.1.0 metadata update is not covered by those PR runs.
+See [CI.md](CI.md) for workflow modes and [GIT_WORKFLOW.md](GIT_WORKFLOW.md) for the handoff.
+
+### Earlier release and permission-free candidates
+
+The following results were last reviewed on **17 November 2026**. Local Gradle 9.9.1
+verification and short optimized paired checks passed for **v5.0.0** on 16 November.
+Earlier automated Android and compatibility runs belong to the preceding permission-free
+candidates. Their historical test counts are not the current suite inventory.
 
 | Check | Recorded result | Scope |
 | --- | --- | --- |
-| JVM suites, v5.0.0 / Gradle 9.9.1 | 147 passed: core 21, phone 64, watch 62; no failures/errors/skips | Normal local Gradle run; these counts also match current test declarations |
+| JVM suites, v5.0.0 / Gradle 9.9.1 | 147 passed: core 21, phone 64, watch 62; no failures/errors/skips | Normal local Gradle run at that checkpoint |
 | Debug and release lint | Zero errors; phone 29 warnings, watch 37 warnings | Candidate reports; not warning-free |
 | Phone SM-A536E, API 36 | Platform, hardware and stopped/locked-phone regressions passed | Filtered runs with manual unlocking; not one unattended suite |
 | Watch SM-L310, API 36 | Five lifecycle cases passed | Physical watch |
@@ -187,30 +360,34 @@ attributed to the preceding permission-free candidates.
 | SM-A520, Android 8.0.0 / API 26 | Manual steady/Blink/SOS/stop and unplugged screen-off checks passed with Battery Saver enabled | Earlier permission-free debug APK, confirmed by user; no ADB automation |
 | Optimized paired apps, v5.0.0 | State transfer, mode replacement, locked-phone reconnect paths, SOS and stop passed | User report after the Gradle 9.9.1 build; matching `releasecheck` apps |
 | Unplugged screen-off LED | Blink and SOS each passed at least three minutes | User report; usual Battery Saver setting, exact on/off value not separately recorded |
-| Release packaging | Required Protobuf fields preserved; optimized APK ZIP and inspected 64-bit ELF alignment passed 16 KB checks | Static inspection, not runtime proof on a 16 KB-page device |
+| Release packaging | Required Protobuf fields preserved; optimized APK ZIP and inspected 64-bit ELF alignment passed 16 KB checks | Static inspection at this older checkpoint; adaptive.3 has the separate x86_64 runtime result above |
 | v5.0.0 test artifact metadata | Shared `v5.0.0`, phone 375001, watch 375000 checked in generated `releasecheck` metadata | Isolated, debug-signed artifacts; production signing acceptance and Play delivery remain separate |
 
 Earlier permission checks are detailed in [PERMISSION_EXPERIMENT.md](PERMISSION_EXPERIMENT.md).
 The validation session retained Gradle XML, lint reports, artifact hashes and manual results
 outside the repository. Keep future release evidence with the tested commit and artifact hashes.
-The GitHub workflow is prepared, but its first hosted run remains pending migration.
-See [CI.md](CI.md) for quick PR checks and manual full/release modes.
+The GitHub migration is complete. The base-commit hosted CI result and the newer fix's
+remaining CI work are distinguished above.
 
 ## Remaining coverage
 
-- Final signed v5.0.0 artifacts: package, version/code, signature, optimized behavior and exact
-  source-to-artifact association. Local test artifacts are verified; production signing acceptance and the Play-installed update
-  are not established by those results.
-- A real 3.03-to-v5.0.0 update preserving production app data. Keep the old app installed and
-  update through Play internal testing or an APK with an accepted app-signing identity.
-  An AAB is for Play upload; an APK is for local installation. An upload key may differ from
-  the installed app-signing key.
+- The next signed adaptive release candidate: package, version/code, signature, optimized
+  paired behavior and exact source-to-artifact association. The released v5.0.0 baseline
+  does not establish these properties for a new candidate. Local debug-signed test apps
+  do not verify a Play-installed update.
+- A production-data-preserving upgrade to the next candidate. No recorded test establishes
+  the historical 3.03-to-v5.0.0 migration either. Use Play internal testing or an APK accepted
+  by the installed app's signing identity; an isolated `.uitest` installation cannot test it.
 - Mixed released-version phone/watch pairs and broader manufacturer/OS coverage, including
   physical Android 7 LED operation.
 - Real DataStore migration/corruption, process death, OS service recreation and force-stop behavior.
-- Extended Doze/manufacturer restrictions, long-duration battery/audio/memory testing and
-  runtime verification on a 16 KB-page-size device.
-- The first GitHub-hosted quick/full verification and confirmation that migrated branch/tag refs match.
+- Extended Doze/manufacturer restrictions and long-duration battery/audio/memory testing.
+- Broader 16 KB runtime coverage, including other shipped architectures and the next
+  production candidate; the focused API 37.2 x86_64 emulator result is already recorded.
+- Release CI for the selected v5.1.0 metadata and approved release commit, followed by
+  signed-candidate checks. Earlier PR passes do not establish the final artifact identity.
+- Remaining Google Play adaptive-quality evidence, including any untested window/device
+  cases and Play Console reassessment of edge-to-edge warnings after an uploaded release.
 
 Do not convert an assumed or planned check into a passed result. Publication and upgrade
 approval remain separate from the local checks above.

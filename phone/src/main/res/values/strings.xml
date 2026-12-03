@@ -55,4 +55,6 @@
     <string name="sos_label" translatable="false">SOS</string>
 
     <string name="snackbar_watch_control_available">You can control the app from your watch</string>
+    <string name="show_signal_page">Show signal</string>
+    <string name="back_to_controls">Back to controls</string>
 </resources>

@@ -36,6 +36,8 @@ internal class TorchSessionController(
      * dispatcher.
      *
      * The production dispatcher is IO.
+     * Replaces the owner token without writing hardware; a new owner's next phase determines
+     * the LED state. Identity comparison, rather than token equality, guards later writes.
      *
      * @param session Identity token or record for the session being changed.
      */

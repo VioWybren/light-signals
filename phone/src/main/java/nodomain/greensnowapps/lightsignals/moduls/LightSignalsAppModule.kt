@@ -46,6 +46,11 @@ object LightSignalsAppModule {
     /**
      * Provides the application-scoped Preferences DataStore through Hilt.
      *
+     * Keeps the stable filename in this app ID's private storage. A file reported as corrupt
+     * is replaced with empty preferences, resetting settings and remembered
+     * links to their restoration defaults. Ordinary IO recovery remains with the read/write
+     * adapters. No Activity owns or closes this singleton store.
+     *
      * @param appContext Application context that owns the preferences file.
      * @return The application-scoped Preferences DataStore.
      */

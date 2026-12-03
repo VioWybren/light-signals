@@ -14,8 +14,9 @@ import nodomain.greensnowapps.lightsignals.ui.viewmodels.PhoneMainViewModel
 /**
  * Displays the phone flashlight toggle from checkedFlash.
  *
- * Enabling delegates to the Activity's notification-permission flow; disabling delegates to the
- * ViewModel.
+ * Enabling asks the Activity to request LED output first and then consider the optional
+ * notification-permission prompt. Permission denial does not undo LED selection. Disabling
+ * delegates directly to the ViewModel; service and hardware failures are handled below the UI.
  *
  * @param toggleBtnWidth Width of the toggle button.
  * @param toggleBtnHeight Height of the toggle button.

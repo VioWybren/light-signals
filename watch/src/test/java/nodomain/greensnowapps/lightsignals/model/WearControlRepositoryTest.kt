@@ -36,6 +36,9 @@ import org.junit.Test
 
 /**
  * Verifies watch state, sound routing and phone connection/reconnection contracts.
+ * Uses virtual time, in-memory preferences, fake reachability and configurable transport replies.
+ * Sound assertions inspect routing eligibility and stop calls rather than audible playback.
+ * Reopening is simulated with a fresh repository; real process and radio behavior are separate.
  */
 class WearControlRepositoryTest {
     /**
@@ -123,7 +126,8 @@ class WearControlRepositoryTest {
     }
 
     /**
-     * Verifies that phone control suppresses watch playback until an explicit disconnect.
+     * Checks active and paused phone control suppress watch playback, and explicit disconnect
+     * restores the standalone sample. Explicit offline sound selection is covered separately.
      */
     @Test fun phoneControlSuppressesWatchPlaybackUntilAnExplicitDisconnect() = runTest {
         val f = Fixture(this, preferencesOf(sound to 1))
@@ -809,7 +813,9 @@ class WearControlRepositoryTest {
     }
 
     /**
-     * Verifies that a reopened phone announces availability only for the saved link.
+     * Checks received availability notices trigger resume only for the remembered phone/link.
+     * Stale pause notices cannot affect the replacement command session. No phone sends a real
+     * announcement in this unit fixture.
      */
     @Test fun aReopenedPhoneAnnouncesAvailabilityOnlyForTheSavedLink() = runTest {
         val f = Fixture(this)

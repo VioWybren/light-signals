@@ -12,7 +12,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 /**
- * Verifies legacy publication gates and suppression of transient signal phases.
+ * Verifies legacy snapshot gates, including re-emission of unchanged controls after reconnect.
+ * The fixture records flow emissions rather than publishing DataItems; snapshots contain
+ * selected controls rather than transient lit/dark phases.
  */
 class ControlStateSynchronizationTest {
     /**
