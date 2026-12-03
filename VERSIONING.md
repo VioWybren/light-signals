@@ -2,21 +2,20 @@
 
 ## Current release configuration
 
-The released baseline is **v5.0.0**, as recorded in [CHANGELOG.md](CHANGELOG.md).
-The adaptive checkpoint is integrated into `develop`; its current rotation/documentation
-follow-up is on `fix/android_7_and_docs`. Root
-[gradle.properties](gradle.properties) retains the release metadata:
+The released baseline is **v5.0.0**. The adaptive UI, Android 7 fix and documentation are
+merged into `develop` at `83d4a29`. The next release is prepared as **v5.1.0** and has not
+been published. Root [gradle.properties](gradle.properties) now defines:
 
 ```properties
-appVersionName=v5.0.0
-phoneVersionCode=375001
-watchVersionCode=375000
+appVersionName=v5.1.0
+phoneVersionCode=375101
+watchVersionCode=375100
 ```
 
 | Module | `versionName` property | `versionCode` property | Current code |
 | --- | --- | --- | ---: |
-| `phone` | `appVersionName` | `phoneVersionCode` | 375001 |
-| `watch` | `appVersionName` | `watchVersionCode` | 375000 |
+| `phone` | `appVersionName` | `phoneVersionCode` | 375101 |
+| `watch` | `appVersionName` | `watchVersionCode` | 375100 |
 
 Both modules read these properties in `defaultConfig`. Development builds append the feature
 checkpoint and build type to the display name; upload codes are unchanged. `release` keeps
@@ -33,10 +32,10 @@ featureVersionSuffix=adaptive.3
 
 | Variant | Current version name | Installed app |
 | --- | --- | --- |
-| `uitest` | `v5.0.0-adaptive.3-uitest` | Light Signals Dev, `.uitest` package |
-| `releasecheck` | `v5.0.0-adaptive.3-releasecheck` | Replaces the same Dev app, optimized |
-| `debug` | `v5.0.0-adaptive.3-debug` | Regular package, as before |
-| `release` | `v5.0.0` | Production package |
+| `uitest` | `v5.1.0-adaptive.3-uitest` | Light Signals Dev, `.uitest` package |
+| `releasecheck` | `v5.1.0-adaptive.3-releasecheck` | Replaces the same Dev app, optimized |
+| `debug` | `v5.1.0-adaptive.3-debug` | Regular package, as before |
+| `release` | `v5.1.0` | Production package |
 
 Use `uitest` for daily Studio runs and `releasecheck` for optimized verification. Both phone
 and watch must use the matching variant for companion checks. Their existing version labels
@@ -53,10 +52,10 @@ Documentation-only edits can retain the checkpoint when review confirms that exe
 resources and configuration are unchanged. Keep the tested APK hash and original runtime
 results, and record that text-only review separately rather than claiming a new device run.
 
-The prefix `v5.0.0` identifies the retained baseline while the next release is being developed;
-the complete feature name identifies this unreleased test build. Choose the next production
-version and unused upload codes during release preparation. Changing a feature checkpoint
-does not change package IDs, stored settings, signing configuration or communication.
+The prefix `v5.1.0` now identifies the prepared release. Existing tested APKs retain their
+original `v5.0.0-adaptive.3` names, codes and hashes; changing source metadata does not
+rebuild or retest them. The `release` build has no feature suffix. Package IDs, stored
+settings, signing configuration and communication are unchanged by this version update.
 
 ## Name and upload codes
 
@@ -74,9 +73,10 @@ Check every testing and production track, not only the current production releas
 allowed code is 2,100,000,000. See [Android versioning](https://developer.android.com/studio/publish/versioning)
 and [Wear OS packaging](https://developer.android.com/training/wearables/packaging).
 
-The current codes record the v5.0.0 release baseline; they are not new reserved upload codes.
-Choose unused higher codes for the next upload and check Play Console's complete track
-history. The repository cannot establish every prior upload.
+The selected v5.1.0 codes are phone `375101` and watch `375100`, replacing the released
+`375001` and `375000`. They are distinct and higher than this repository's previous values.
+Play Console's complete upload history remains the authority on whether codes were used
+on another track; the repository cannot establish that history.
 
 ## Preparing an upload
 

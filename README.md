@@ -19,17 +19,18 @@ settings. See [Architecture](ARCHITECTURE.md#phone-and-watch-communication).
 
 ## Current versions
 
-The released baseline is **v5.0.0**. The adaptive UI and Android 7 rotation follow-up use the
-development checkpoint **adaptive.3**. They are not a new published version.
+The released baseline is **v5.0.0**. The next release is configured as **v5.1.0**, including
+the adaptive UI and Android 7 rotation fix. It has not been published. The development
+suffix remains **adaptive.3**.
 
 | Module | Base version | Version code |
 | --- | --- | ---: |
-| `phone` | `v5.0.0` | 375001 |
-| `watch` | `v5.0.0` | 375000 |
+| `phone` | `v5.1.0` | 375101 |
+| `watch` | `v5.1.0` | 375100 |
 
 These values come from [gradle.properties](gradle.properties). Development builds append
-the checkpoint and build type, for example `v5.0.0-adaptive.3-uitest`. The next production
-upload needs unused version codes. See [Versioning](VERSIONING.md) and [Changelog](CHANGELOG.md).
+the checkpoint and build type, for example `v5.1.0-adaptive.3-uitest`. The table describes
+the prepared release metadata. See [Versioning](VERSIONING.md) and [Changelog](CHANGELOG.md).
 
 ## Project structure
 
@@ -76,7 +77,7 @@ Run all local JVM tests:
 ```
 
 During development, run the affected module or test class first. [Testing](TESTING.md)
-contains device commands, recorded results and remaining coverage. Focused adaptive.3 phone
+contains device commands, recorded results and remaining coverage. Focused v5.0.0-adaptive.3 phone
 checks passed on Android 7, API 34/35, an API 37 foldable and an API 37.2 emulator. The guide
 records their exact scope; these results do not establish complete device compatibility.
 

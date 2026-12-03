@@ -5,6 +5,8 @@ under **Unreleased** until publication.
 
 ## Unreleased
 
+Prepared version: **v5.1.0**, phone code **375101**, watch code **375100**. Publication is pending.
+
 ### Added
 
 - Explicit phone arrows for moving between Controls and Signal.
@@ -37,8 +39,9 @@ under **Unreleased** until publication.
 ### Repository maintenance
 
 - GitHub Actions provides quick pull-request checks and manual full/release modes.
-- GitHub migration is complete. The maintainer confirmed green full/release runs at `35e7dda`;
-  that result predates the Android 7 follow-up. Bitbucket remains a backup. See [CI](CI.md).
+- GitHub migration is complete. The Android 7/documentation PR was merged into `develop`
+  at `83d4a29`, with quick/full/release CI green as confirmed by the maintainer. New v5.1.0
+  metadata still needs its release-commit verification. Bitbucket remains a backup. See [CI](CI.md).
 
 ## v5.0.0 — 25 November 2026
 

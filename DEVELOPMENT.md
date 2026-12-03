@@ -37,10 +37,10 @@ memory settings. Keep normal incremental outputs and caches; avoid routine `clea
 
 | Build type | Current version name | Package | R8 optimization |
 | --- | --- | --- | --- |
-| `debug` | `v5.0.0-adaptive.3-debug` | Regular | No |
-| `uitest` | `v5.0.0-adaptive.3-uitest` | `.uitest` | No |
-| `releasecheck` | `v5.0.0-adaptive.3-releasecheck` | `.uitest` | Yes |
-| `release` | `v5.0.0` | Regular | Yes |
+| `debug` | `v5.1.0-adaptive.3-debug` | Regular | No |
+| `uitest` | `v5.1.0-adaptive.3-uitest` | `.uitest` | No |
+| `releasecheck` | `v5.1.0-adaptive.3-releasecheck` | `.uitest` | Yes |
+| `release` | `v5.1.0` | Regular | Yes |
 
 The regular application ID is `nodomain.greensnowapps.lightsignals`. The isolated ID is
 `nodomain.greensnowapps.lightsignals.uitest`, shown as **Light Signals Dev**. `uitest` and
@@ -110,6 +110,8 @@ Run all three JVM suites before a broader integration handoff:
 
 Text-only documentation changes do not need a new APK or device run when code, resources and
 configuration are unchanged. Keep prior results tied to the APK and source actually tested.
+The version table describes the prepared v5.1.0 builds; earlier APK results retain their
+v5.0.0 names and hashes until a new candidate is built and checked.
 
 ## Run Android tests
 

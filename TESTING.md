@@ -301,13 +301,17 @@ production signing or an in-place Play upgrade.
 
 ## Recorded results
 
-Last documentation review: **2 December 2026**. The results below retain the checkpoint,
+Last documentation review: **3 December 2026**. The results below retain the checkpoint,
 artifact identity and limits of each run. No device tests or builds were repeated for the
 documentation-only finalization.
 
+Release preparation now uses v5.1.0 with phone code `375101` and watch code `375100`.
+This changes source metadata only; the existing APKs and results below retain their
+original v5.0.0 versions, codes and hashes. Verify the newly built release separately.
+
 ### Current phone checkpoint: adaptive.3
 
-The phone rotation fix follows `35e7dda` and is now on `fix/android_7_and_docs`. The optimized
+The phone rotation fix followed `35e7dda` and was merged into `develop` at `83d4a29`. The optimized
 test app is **`v5.0.0-adaptive.3-releasecheck`**, with SHA-256:
 
 ```text
@@ -332,9 +336,10 @@ testing was not repeated for this phone-only fix. The preceding manual solo/pair
 passed with **`v5.0.0-adaptive.2-releasecheck`** visible on both devices; its checklist and
 installed artifact hashes were not separately recorded.
 
-The maintainer confirmed green GitHub **full** and **release** runs at
-`35e7dda43c7f4e6fdd16c118af7134e84b7c8322`. Those runs verify the base commit; the Android 7
-fix and documentation follow-up still need their own committed-source CI result.
+On 3 December 2026, the maintainer confirmed that the Android 7/documentation PR was
+merged with **quick**, **full** and **release** CI green. Local `develop` was verified at
+`83d4a2947e15733300b48a5e1c12852c7ff34b9c`. Exact CI run commit IDs/URLs were not
+independently fetched. The later v5.1.0 metadata update is not covered by those PR runs.
 See [CI.md](CI.md) for workflow modes and [GIT_WORKFLOW.md](GIT_WORKFLOW.md) for the handoff.
 
 ### Earlier release and permission-free candidates
@@ -379,8 +384,8 @@ remaining CI work are distinguished above.
 - Extended Doze/manufacturer restrictions and long-duration battery/audio/memory testing.
 - Broader 16 KB runtime coverage, including other shipped architectures and the next
   production candidate; the focused API 37.2 x86_64 emulator result is already recorded.
-- CI for the committed Android 7 fix and documentation changes, followed by final candidate
-  checks. Green runs for `35e7dda` apply to that earlier source only.
+- Release CI for the selected v5.1.0 metadata and approved release commit, followed by
+  signed-candidate checks. Earlier PR passes do not establish the final artifact identity.
 - Remaining Google Play adaptive-quality evidence, including any untested window/device
   cases and Play Console reassessment of edge-to-edge warnings after an uploaded release.
 

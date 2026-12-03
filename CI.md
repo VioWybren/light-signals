@@ -93,10 +93,14 @@ production signing configuration; CI needs no production signing key or Play cre
 
 ## Recorded status
 
-GitHub migration is complete. The maintainer confirmed green full and release runs for
-`35e7dda43c7f4e6fdd16c118af7134e84b7c8322` on `develop`. That result belongs to the base
-commit, before the Android 7 rotation fix and documentation follow-up. Check CI for the next
-committed change separately. [Testing](TESTING.md#recorded-results) records the evidence limits.
+On 3 December 2026, the maintainer confirmed that the Android 7/documentation PR was
+merged with quick, full and release CI green. Local `develop` was verified at
+`83d4a2947e15733300b48a5e1c12852c7ff34b9c`. The exact run commit IDs and URLs were not
+independently fetched; this records passing PR checks, not a new run on the merge commit.
+
+The subsequent v5.1.0 metadata changes need verification on the committed release source.
+Run manual release CI for the approved release commit before signing and publishing.
+[Testing](TESTING.md#recorded-results) records the earlier artifact results and their limits.
 
 Bitbucket's YAML remains a backup. [Migration to GitHub](MIGRATION_TO_GITHUB.md) is historical;
 its initial setup steps do not need repeating for daily work.

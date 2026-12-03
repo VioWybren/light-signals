@@ -9,8 +9,9 @@ as a backup. [MIGRATION_TO_GITHUB.md](MIGRATION_TO_GITHUB.md) is the historical 
 not an instruction to change the current remotes again.
 
 Quick JVM/lint checks run on GitHub pull requests. Full APK/test builds and optimized release
-checks are manual; see [CI.md](CI.md). The maintainer confirmed green `full` and `release`
-runs for `35e7dda`. New fix commits still need their own applicable checks.
+checks are manual; see [CI.md](CI.md). The maintainer confirmed green quick/full/release
+checks for the Android 7/documentation PR merged into `develop` at `83d4a29`. The prepared
+v5.1.0 metadata needs verification on its committed release source.
 
 ## Branches and checkpoints
 
@@ -23,9 +24,9 @@ runs for `35e7dda`. New fix commits still need their own applicable checks.
 | `v5.0.0` and later release tags | Fixed references to the exact approved release-build commits |
 
 The released baseline is **v5.0.0**, as recorded in [CHANGELOG.md](CHANGELOG.md).
-The adaptive checkpoint is integrated into `develop` at `35e7dda`. The Android 7 rotation fix
-and documentation follow-up stay on `fix/android_7_and_docs`; the next production version
-is chosen during release preparation.
+The adaptive UI, Android 7 rotation fix and documentation are integrated into `develop`
+at `83d4a29`. Version **v5.1.0** is being prepared on `develop`; `master` receives the
+reviewed release through a `develop` → `master` pull request.
 
 ```text
 task branch → develop → master → release tag → manual Play publishing
@@ -40,9 +41,9 @@ hotfix from master → master → back into develop
 
 For this feature, root `featureVersionSuffix=adaptive.3` identifies the test checkpoint in
 both apps. Increase its final number before handing over a changed application checkpoint;
-documentation-only edits can retain it after code-equivalence review. Keep working in the
-current fix branch until its changes are reviewed and verified; another local
-APK experiment does not need another branch or project copy. Record the full build version,
+documentation-only edits can retain it after code-equivalence review. Keep related
+experiments on one task branch until review and merge. Existing tested APKs keep their
+original versions and hashes after a source version change. Record the full build version,
 variant, APK hash and test results with each handoff. Keep Git commits, pushes and merges
 manual. See [VERSIONING.md](VERSIONING.md#feature-checkpoints).
 
@@ -171,9 +172,9 @@ separate GitHub action. Keep long-lived branches and release tags.
 ### Prepare the release
 
 1. Complete the intended work on `develop`, including any production hotfixes from `master`.
-2. Choose the approved next `appVersionName` and unused higher upload codes against Play
-   upload history. The retained `v5.0.0` baseline is not a new release candidate. Follow
-   [VERSIONING.md](VERSIONING.md).
+2. Review and commit the selected release metadata on `develop`: `v5.1.0`, phone `375101`,
+   watch `375100`. Push it with the supporting documentation before the release PR.
+   Check upload-code eligibility against Play history; see [VERSIONING.md](VERSIONING.md).
 3. Keep the consolidated changelog entry under **Unreleased** until actual publication.
 4. Run the release checks and device/upgrade checks in [TESTING.md](TESTING.md). Record actual
    results and remaining gaps; planned or assumed checks are not passed tests.
@@ -191,8 +192,8 @@ git rev-parse HEAD
 ```
 
 Confirm that this is the source used for final validation. If a merge changes source, test the
-affected result before signing. Run the manual `release` mode from the approved commit when the workflow is enabled.
-While CI is unavailable, retain the local verification record.
+affected result before signing. Run manual `release` CI for the approved master commit.
+If CI is unavailable, record that gap and retain the local verification record.
 
 ### Sign, tag and publish manually
 
@@ -205,8 +206,8 @@ hashes and matching R8 mapping files. Play internal testing can verify the actua
 update before production rollout; `.uitest` apps cannot prove a production upgrade.
 
 After approving the release-build commit, check that its release tag does not already exist,
-then create it on that commit. The `v5.1.0` below is an example: substitute the approved next
-version. Do not recreate or move the published `v5.0.0` tag.
+then create `v5.1.0` on that exact commit after the candidate is approved. Do not recreate
+or move the published `v5.0.0` tag.
 
 ```powershell
 git tag --list v5.1.0
