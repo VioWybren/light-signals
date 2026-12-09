@@ -98,9 +98,12 @@ merged with quick, full and release CI green. Local `develop` was verified at
 `83d4a2947e15733300b48a5e1c12852c7ff34b9c`. The exact run commit IDs and URLs were not
 independently fetched; this records passing PR checks, not a new run on the merge commit.
 
-The subsequent v5.1.0 metadata changes need verification on the committed release source.
-Run manual release CI for the approved release commit before signing and publishing.
-[Testing](TESTING.md#recorded-results) records the earlier artifact results and their limits.
+The maintainer subsequently verified master commit `2861ab6`; remote tag `v5.1.0` points
+to that commit. The exact final CI modes/run URLs were not independently collected. On
+9 December 2026, the maintainer confirmed v5.1.0 availability on Google Play.
+
+[Testing](TESTING.md#recorded-results) keeps the earlier artifact results and their limits.
+For future releases, run release CI for the approved release source before publication.
 
 Bitbucket's YAML remains a backup. [Migration to GitHub](MIGRATION_TO_GITHUB.md) is historical;
 its initial setup steps do not need repeating for daily work.

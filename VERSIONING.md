@@ -2,9 +2,9 @@
 
 ## Current release configuration
 
-The released baseline is **v5.0.0**. The adaptive UI, Android 7 fix and documentation are
-merged into `develop` at `83d4a29`. The next release is prepared as **v5.1.0** and has not
-been published. Root [gradle.properties](gradle.properties) now defines:
+The current release is **v5.1.0**, available on Google Play from **9 December 2026**,
+as confirmed by the maintainer. Tag `v5.1.0` points to verified master commit `2861ab6`.
+Root [gradle.properties](gradle.properties) retains the released configuration:
 
 ```properties
 appVersionName=v5.1.0
@@ -52,7 +52,7 @@ Documentation-only edits can retain the checkpoint when review confirms that exe
 resources and configuration are unchanged. Keep the tested APK hash and original runtime
 results, and record that text-only review separately rather than claiming a new device run.
 
-The prefix `v5.1.0` now identifies the prepared release. Existing tested APKs retain their
+The prefix `v5.1.0` identifies the current release. Existing tested APKs retain their
 original `v5.0.0-adaptive.3` names, codes and hashes; changing source metadata does not
 rebuild or retest them. The `release` build has no feature suffix. Package IDs, stored
 settings, signing configuration and communication are unchanged by this version update.
@@ -73,10 +73,9 @@ Check every testing and production track, not only the current production releas
 allowed code is 2,100,000,000. See [Android versioning](https://developer.android.com/studio/publish/versioning)
 and [Wear OS packaging](https://developer.android.com/training/wearables/packaging).
 
-The selected v5.1.0 codes are phone `375101` and watch `375100`, replacing the released
-`375001` and `375000`. They are distinct and higher than this repository's previous values.
-Play Console's complete upload history remains the authority on whether codes were used
-on another track; the repository cannot establish that history.
+The v5.1.0 configuration uses phone `375101` and watch `375100`, replacing v5.0.0 codes
+`375001` and `375000`. These are released-version values, not codes for the next upload.
+For a future upload, choose new eligible codes against Play Console's complete track history.
 
 ## Preparing an upload
 

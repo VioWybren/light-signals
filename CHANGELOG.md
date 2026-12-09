@@ -5,7 +5,13 @@ under **Unreleased** until publication.
 
 ## Unreleased
 
-Prepared version: **v5.1.0**, phone code **375101**, watch code **375100**. Publication is pending.
+No changes recorded.
+
+## v5.1.0 — 9 December 2026
+
+Available on Google Play from **9 December 2026**, as confirmed by the maintainer.
+Release configuration: phone code **375101**, watch code **375100**.
+Tag `v5.1.0` points to verified release source `2861ab6`.
 
 ### Added
 
@@ -40,8 +46,8 @@ Prepared version: **v5.1.0**, phone code **375101**, watch code **375100**. Publ
 
 - GitHub Actions provides quick pull-request checks and manual full/release modes.
 - GitHub migration is complete. The Android 7/documentation PR was merged into `develop`
-  at `83d4a29`, with quick/full/release CI green as confirmed by the maintainer. New v5.1.0
-  metadata still needs its release-commit verification. Bitbucket remains a backup. See [CI](CI.md).
+  at `83d4a29`, with quick/full/release CI green as confirmed by the maintainer. The maintainer
+  then verified release commit `2861ab6`. Bitbucket remains a backup. See [CI](CI.md).
 
 ## v5.0.0 — 25 November 2026
 

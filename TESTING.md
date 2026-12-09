@@ -301,13 +301,14 @@ production signing or an in-place Play upgrade.
 
 ## Recorded results
 
-Last documentation review: **3 December 2026**. The results below retain the checkpoint,
+Last documentation review: **9 December 2026**. The results below retain the checkpoint,
 artifact identity and limits of each run. No device tests or builds were repeated for the
 documentation-only finalization.
 
-Release preparation now uses v5.1.0 with phone code `375101` and watch code `375100`.
-This changes source metadata only; the existing APKs and results below retain their
-original v5.0.0 versions, codes and hashes. Verify the newly built release separately.
+The maintainer confirmed v5.1.0 availability on Play from **9 December 2026**. Its source
+configuration uses phone code `375101` and watch code `375100`; tag `v5.1.0` points to
+verified master commit `2861ab6`. No new device test results were supplied with this
+publication report. Earlier APKs and results below retain their original versions and hashes.
 
 ### Current phone checkpoint: adaptive.3
 
@@ -339,7 +340,8 @@ installed artifact hashes were not separately recorded.
 On 3 December 2026, the maintainer confirmed that the Android 7/documentation PR was
 merged with **quick**, **full** and **release** CI green. Local `develop` was verified at
 `83d4a2947e15733300b48a5e1c12852c7ff34b9c`. Exact CI run commit IDs/URLs were not
-independently fetched. The later v5.1.0 metadata update is not covered by those PR runs.
+independently fetched. The maintainer subsequently verified release commit `2861ab6`;
+its final CI run details were not independently collected.
 See [CI.md](CI.md) for workflow modes and [GIT_WORKFLOW.md](GIT_WORKFLOW.md) for the handoff.
 
 ### Earlier release and permission-free candidates
@@ -366,26 +368,24 @@ candidates. Their historical test counts are not the current suite inventory.
 Earlier permission checks are detailed in [PERMISSION_EXPERIMENT.md](PERMISSION_EXPERIMENT.md).
 The validation session retained Gradle XML, lint reports, artifact hashes and manual results
 outside the repository. Keep future release evidence with the tested commit and artifact hashes.
-The GitHub migration is complete. The base-commit hosted CI result and the newer fix's
-remaining CI work are distinguished above.
+The GitHub migration is complete. PR verification, final release confirmation and
+artifact-specific runtime evidence are distinguished above.
 
 ## Remaining coverage
 
-- The next signed adaptive release candidate: package, version/code, signature, optimized
-  paired behavior and exact source-to-artifact association. The released v5.0.0 baseline
-  does not establish these properties for a new candidate. Local debug-signed test apps
-  do not verify a Play-installed update.
-- A production-data-preserving upgrade to the next candidate. No recorded test establishes
-  the historical 3.03-to-v5.0.0 migration either. Use Play internal testing or an APK accepted
-  by the installed app's signing identity; an isolated `.uitest` installation cannot test it.
+- Recorded checks of the Play-delivered v5.1.0 update: saved settings, package/version,
+  solo/paired behavior and association with the approved release source. Availability
+  alone does not record those checks; earlier debug-signed test apps use separate data.
+- Production-data-preserving upgrade coverage. No recorded test establishes the
+  historical 3.03-to-v5.0.0 migration either; retain each actual upgrade path and result.
 - Mixed released-version phone/watch pairs and broader manufacturer/OS coverage, including
   physical Android 7 LED operation.
 - Real DataStore migration/corruption, process death, OS service recreation and force-stop behavior.
 - Extended Doze/manufacturer restrictions and long-duration battery/audio/memory testing.
 - Broader 16 KB runtime coverage, including other shipped architectures and the next
   production candidate; the focused API 37.2 x86_64 emulator result is already recorded.
-- Release CI for the selected v5.1.0 metadata and approved release commit, followed by
-  signed-candidate checks. Earlier PR passes do not establish the final artifact identity.
+- Independent retention of final v5.1.0 CI run details, uploaded artifact hashes and
+  delivered-build evidence. The maintainer's release verification is recorded above.
 - Remaining Google Play adaptive-quality evidence, including any untested window/device
   cases and Play Console reassessment of edge-to-edge warnings after an uploaded release.
 
