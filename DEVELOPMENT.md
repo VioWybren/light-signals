@@ -110,8 +110,8 @@ Run all three JVM suites before a broader integration handoff:
 
 Text-only documentation changes do not need a new APK or device run when code, resources and
 configuration are unchanged. Keep prior results tied to the APK and source actually tested.
-The version table describes the prepared v5.1.0 builds; earlier APK results retain their
-v5.0.0 names and hashes until a new candidate is built and checked.
+The version table reflects the released v5.1.0 configuration, available on Play from
+9 December 2026. Earlier test APKs retain their original v5.0.0 names, hashes and results.
 
 ## Run Android tests
 
