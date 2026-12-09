@@ -19,9 +19,9 @@ settings. See [Architecture](ARCHITECTURE.md#phone-and-watch-communication).
 
 ## Current versions
 
-The released baseline is **v5.0.0**. The next release is configured as **v5.1.0**, including
-the adaptive UI and Android 7 rotation fix. It has not been published. The development
-suffix remains **adaptive.3**.
+The current release is **v5.1.0**, available on Google Play from **9 December 2026**,
+as confirmed by the maintainer. It includes the adaptive UI and Android 7 rotation fix.
+The development suffix remains **adaptive.3**; production builds have no feature suffix.
 
 | Module | Base version | Version code |
 | --- | --- | ---: |
@@ -30,7 +30,7 @@ suffix remains **adaptive.3**.
 
 These values come from [gradle.properties](gradle.properties). Development builds append
 the checkpoint and build type, for example `v5.1.0-adaptive.3-uitest`. The table describes
-the prepared release metadata. See [Versioning](VERSIONING.md) and [Changelog](CHANGELOG.md).
+the released configuration. See [Versioning](VERSIONING.md) and [Changelog](CHANGELOG.md).
 
 ## Project structure
 

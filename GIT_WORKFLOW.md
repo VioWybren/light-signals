@@ -10,8 +10,8 @@ not an instruction to change the current remotes again.
 
 Quick JVM/lint checks run on GitHub pull requests. Full APK/test builds and optimized release
 checks are manual; see [CI.md](CI.md). The maintainer confirmed green quick/full/release
-checks for the Android 7/documentation PR merged into `develop` at `83d4a29`. The prepared
-v5.1.0 metadata needs verification on its committed release source.
+checks for the Android 7/documentation PR merged into `develop` at `83d4a29`, then verified
+release commit `2861ab6`. Version v5.1.0 is available on Play from 9 December 2026.
 
 ## Branches and checkpoints
 
@@ -23,10 +23,10 @@ v5.1.0 metadata needs verification on its committed release source.
 | `hotfix/...` | Urgent production correction started from `master` |
 | `v5.0.0` and later release tags | Fixed references to the exact approved release-build commits |
 
-The released baseline is **v5.0.0**, as recorded in [CHANGELOG.md](CHANGELOG.md).
-The adaptive UI, Android 7 rotation fix and documentation are integrated into `develop`
-at `83d4a29`. Version **v5.1.0** is being prepared on `develop`; `master` receives the
-reviewed release through a `develop` → `master` pull request.
+The released baseline is **v5.1.0**, available on Play from **9 December 2026**.
+Its tag points to verified master commit `2861ab6`. The adaptive UI, Android 7 fix and
+documentation entered `develop` at `83d4a29`. Future releases follow the same reviewed
+`develop` → `master` pull-request workflow; see [CHANGELOG.md](CHANGELOG.md).
 
 ```text
 task branch → develop → master → release tag → manual Play publishing
@@ -172,9 +172,9 @@ separate GitHub action. Keep long-lived branches and release tags.
 ### Prepare the release
 
 1. Complete the intended work on `develop`, including any production hotfixes from `master`.
-2. Review and commit the selected release metadata on `develop`: `v5.1.0`, phone `375101`,
-   watch `375100`. Push it with the supporting documentation before the release PR.
-   Check upload-code eligibility against Play history; see [VERSIONING.md](VERSIONING.md).
+2. Choose the next approved version and new eligible upload codes, then commit and push
+   that metadata on `develop` with its supporting documentation. The current v5.1.0
+   codes have already been used; check Play history as described in [VERSIONING.md](VERSIONING.md).
 3. Keep the consolidated changelog entry under **Unreleased** until actual publication.
 4. Run the release checks and device/upgrade checks in [TESTING.md](TESTING.md). Record actual
    results and remaining gaps; planned or assumed checks are not passed tests.
@@ -205,22 +205,22 @@ Check the final artifacts' package, version/code, signature and release manifest
 hashes and matching R8 mapping files. Play internal testing can verify the actual delivered
 update before production rollout; `.uitest` apps cannot prove a production upgrade.
 
-After approving the release-build commit, check that its release tag does not already exist,
-then create `v5.1.0` on that exact commit after the candidate is approved. Do not recreate
-or move the published `v5.0.0` tag.
+The published `v5.1.0` tag is already on commit `2861ab6`; keep published tags fixed.
+For a future release, approve the exact build commit and choose its new tag name:
 
 ```powershell
-git tag --list v5.1.0
-git ls-remote --tags origin refs/tags/v5.1.0
+$releaseVersion = Read-Host 'Enter the approved next release version'
+git tag --list $releaseVersion
+git ls-remote --tags origin "refs/tags/$releaseVersion"
 ```
 
 Continue only if neither command finds an existing tag for the approved next version and
 HEAD is the approved build commit:
 
 ```powershell
-git tag -a v5.1.0 -m "Light Signals v5.1.0"
-git show --no-patch v5.1.0
-git push origin v5.1.0
+git tag -a $releaseVersion -m "Light Signals $releaseVersion"
+git show --no-patch $releaseVersion
+git push origin "refs/tags/$releaseVersion"
 ```
 
 Upload the signed artifacts to the intended Play track, validate delivery and promote manually.
